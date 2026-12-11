@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import suroCraftLogo from '../../assets/Logo SuroCraft.png'
 import { Button } from '../ui/Button'
 
@@ -12,9 +12,31 @@ const navigation = [
 
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const location = useLocation()
+
+  useEffect(() => {
+    const updateScrolled = () => setScrolled(window.scrollY > 24)
+    updateScrolled()
+    window.addEventListener('scroll', updateScrolled, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrolled)
+  }, [])
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setMenuOpen(false), 0)
+    return () => window.clearTimeout(timeoutId)
+  }, [location.pathname])
 
   return (
-    <header className="site-header">
+    <header
+      className={[
+        'site-header',
+        scrolled ? 'site-header--scrolled' : '',
+        menuOpen ? 'site-header--menu-open' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <nav className="navbar container" aria-label="Navigasi utama">
         <Link className="brand" to="/" aria-label="SuroCraft, beranda">
           <img className="brand__logo" src={suroCraftLogo} alt="" />

@@ -12,8 +12,7 @@ export function SuroCraftMascot() {
   const { pathname } = useLocation()
   const isHome = pathname === '/'
   const [isHeroPassed, setIsHeroPassed] = useState(false)
-  const { message, isOpen, showMessage, closeMessage } =
-    useMascotGuideState()
+  const { message, isOpen, closeMessage } = useMascotGuideState()
 
   useEffect(() => {
     if (!isHome) return
@@ -47,19 +46,21 @@ export function SuroCraftMascot() {
         message={message}
         onClose={closeMessage}
       />
-      <button
-        aria-label="Tampilkan pesan sambutan SuroCraft"
+      <div
+        aria-hidden="true"
         className="surocraft-mascot__trigger"
-        onClick={() => showMessage(message)}
-        type="button"
       >
         <motion.div
-          animate={prefersReducedMotion ? { y: 0 } : { y: [0, -5, 0] }}
+          animate={
+            prefersReducedMotion
+              ? { y: 0, rotate: 0 }
+              : { y: [0, -7, 0], rotate: [0, -1.2, 0] }
+          }
           className="surocraft-mascot__figure"
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { duration: 4, ease: 'easeInOut', repeat: Infinity }
+              : { duration: 3.2, ease: 'easeInOut', repeat: Infinity }
           }
         >
           <img
@@ -71,7 +72,7 @@ export function SuroCraftMascot() {
           />
           <MascotEyes imageRef={imageRef} />
         </motion.div>
-      </button>
+      </div>
     </div>
   )
 }

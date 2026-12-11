@@ -6,6 +6,7 @@ import { MascotGuideProvider } from '../mascot/MascotGuideProvider'
 import { mascotMessages } from '../mascot/MascotGuideContext'
 import { Footer } from './Footer'
 import { Navbar } from './Navbar'
+import { PageIntroOverlay } from './PageIntroOverlay'
 import 'lenis/dist/lenis.css'
 
 const pageEase = [0.2, 0.8, 0.2, 1] as const
@@ -51,6 +52,7 @@ export function Layout() {
 
   return (
     <div className="app-shell">
+      <PageIntroOverlay />
       <a className="skip-link" href="#konten-utama">
         Lewati ke konten utama
       </a>
@@ -59,6 +61,7 @@ export function Layout() {
         <MascotGuideProvider
           enabled={isMascotPage}
           initialMessage={initialMascotMessage}
+          initialOpen={location.pathname === '/'}
           key={initialMascotMessage}
         >
           <AnimatePresence mode="wait" initial={false}>

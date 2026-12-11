@@ -34,22 +34,19 @@ export function ProductDetailPage() {
     )
     .slice(0, 3)
   const message = `Halo, saya tertarik dengan ${product.name}. Apakah karya ini masih tersedia?`
-  const whatsappUrl = `https://wa.me/${product.artisan.whatsappNumber}?text=${encodeURIComponent(message)}`
-  const { latitude, longitude } = product.artisan.coordinates
-  const mapRadius = 0.01
-  const mapBounds = [
-    (longitude - mapRadius).toFixed(5),
-    (latitude - mapRadius).toFixed(5),
-    (longitude + mapRadius).toFixed(5),
-    (latitude + mapRadius).toFixed(5),
-  ].join(',')
-  const mapEmbedQuery = new URLSearchParams({
-    bbox: mapBounds,
-    layer: 'mapnik',
-    marker: `${latitude},${longitude}`,
-  })
-  const mapEmbedUrl = `https://www.openstreetmap.org/export/embed.html?${mapEmbedQuery}`
-  const mapUrl = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`
+  const whatsappNumber = product.artisan.whatsappNumber
+  const hasValidWhatsapp =
+    /^628\d{8,11}$/.test(whatsappNumber) &&
+    !whatsappNumber.startsWith('628000')
+  const whatsappUrl = hasValidWhatsapp
+    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`
+    : ''
+  const googleMapsQuery = new URL(product.gmaps_url).searchParams.get(
+    'query',
+  )
+  const googleMapsEmbedUrl = googleMapsQuery
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(googleMapsQuery)}&t=&z=16&ie=UTF8&iwloc=&output=embed&hl=id`
+    : ''
 
   return (
     <div className="product-detail-page">
@@ -119,17 +116,20 @@ export function ProductDetailPage() {
               </div>
             </dl>
 
-            <Button
-              href={whatsappUrl}
-              rel="noopener noreferrer"
-              size="lg"
-              target="_blank"
-            >
-              Pesan via WhatsApp <span aria-hidden="true">↗</span>
-            </Button>
+            {hasValidWhatsapp && (
+              <Button
+                href={whatsappUrl}
+                rel="noopener noreferrer"
+                size="lg"
+                target="_blank"
+              >
+                Pesan via WhatsApp <span aria-hidden="true">↗</span>
+              </Button>
+            )}
             <p className="product-detail__disclaimer">
-              Harga, kontak, dan ketersediaan ditampilkan sebagai data
-              ilustrasi.
+              {hasValidWhatsapp
+                ? 'Harga, kontak, dan ketersediaan ditampilkan sebagai data ilustrasi.'
+                : 'Nomor WhatsApp belum tersedia. Kontak pengrajin ditampilkan sebagai data ilustrasi.'}
             </p>
           </section>
         </div>
@@ -152,33 +152,46 @@ export function ProductDetailPage() {
 
         <section
           className="product-location"
-          aria-label="Alamat dan peta pengrajin"
+          aria-label="Alamat dan lokasi pengrajin"
         >
           <div className="product-location__heading">
             <div>
               <p className="section-heading__eyebrow">Lokasi pengrajin</p>
               <h2>Alamat workshop</h2>
             </div>
-            <Badge variant="neutral">Lokasi ilustrasi</Badge>
+            <Badge variant="neutral">Lokasi workshop</Badge>
           </div>
           <Card className="product-location__card">
             <div className="product-location__address">
-              <p className="section-heading__eyebrow">Alamat contoh</p>
+              <p className="section-heading__eyebrow">Alamat workshop</p>
               <address>{product.artisan.address}</address>
               <p>
-                Alamat dan titik peta ini hanya ilustrasi untuk demo, bukan
-                lokasi usaha sebenarnya.
+                Jam operasional: {product.artisan.operatingHours}
               </p>
-              <a href={mapUrl} rel="noopener noreferrer" target="_blank">
-                Buka di OpenStreetMap <span aria-hidden="true">↗</span>
-              </a>
+              <Button
+                className="product-location__maps-button"
+                href={product.gmaps_url}
+                rel="noopener noreferrer"
+                size="lg"
+                target="_blank"
+              >
+                Buka di Google Maps <span aria-hidden="true">↗</span>
+              </Button>
             </div>
-            <iframe
-              className="product-location__map"
-              loading="lazy"
-              src={mapEmbedUrl}
-              title={`Peta lokasi ilustratif pengrajin ${product.artisan.name}`}
-            />
+            <div className="product-location__map-wrap">
+              <iframe
+                allowFullScreen
+                className="product-location__map"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                src={googleMapsEmbedUrl}
+                title={`Peta lokasi ${product.artisan.name}`}
+              />
+              <span
+                aria-hidden="true"
+                className="product-location__map-pin"
+              />
+            </div>
           </Card>
         </section>
 

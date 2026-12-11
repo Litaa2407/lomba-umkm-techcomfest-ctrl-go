@@ -26,7 +26,7 @@ export function Footer() {
             <p className="footer__label">Jelajahi</p>
             <Link to="/kerajinan">Kerajinan</Link>
             <Link to="/pengrajin">Pengrajin</Link>
-            <Link to="/tentang">Tentang Ronce</Link>
+            <Link to="/tentang">Tentang SuroCraft</Link>
           </div>
 
           <div className="footer__join">
@@ -38,7 +38,7 @@ export function Footer() {
           </div>
         </div>
         <div className="footer__bottom">
-          <p>© 2027 Ronce Surabaya. Ruang untuk karya lokal.</p>
+          <p>© 2027 SuroCraft Surabaya. Ruang untuk karya lokal.</p>
           <p>Dibuat untuk mendukung pekerjaan layak dan pertumbuhan ekonomi.</p>
         </div>
       </Container>

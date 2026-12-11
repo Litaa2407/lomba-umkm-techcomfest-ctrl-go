@@ -2,10 +2,21 @@ import { createContext, useContext } from 'react'
 
 export const mascotMessages = {
   welcome:
-    "Hey there! Welcome to SuroCraft! 👋\nLet's discover the amazing handmade creations of Surabaya!",
-  explore: "Let's explore local creations!",
-  categories: 'Look at these amazing handmade crafts!',
-  makers: "Let's meet the local makers!",
+    'Hai! Selamat datang di SuroCraft!\nYuk, temukan karya handmade Surabaya.',
+  problem:
+    'Banyak karya lokal punya cerita yang perlu dikenal lebih jauh.',
+  explore: 'Ayo jelajahi karya lokal!',
+  categories: 'Lihat pilihan kerajinan yang unik!',
+  makers: 'Kenali para pengrajin di balik karya!',
+  story: 'Setiap karya punya proses dan orang di baliknya.',
+  impact: 'Dukunganmu membantu usaha kreatif lokal tumbuh.',
+  closing: 'Temukan karya favoritmu dan dukung pengrajinnya!',
+  artisanList:
+    'Pilih pengrajin untuk melihat alamat, jam operasional, dan karyanya.',
+  artisanDetail:
+    'Kenali pengrajin ini sebelum memilih karya yang tersedia.',
+  artisanProducts:
+    'Pilih karya yang kamu suka untuk melihat detailnya.',
 } as const
 
 type MascotGuideState = {

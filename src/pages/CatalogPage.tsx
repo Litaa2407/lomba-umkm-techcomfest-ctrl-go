@@ -16,9 +16,13 @@ const neighborhoods = [
 
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [searchTerm, setSearchTerm] = useState('')
+  const [searchTerm, setSearchTerm] = useState(
+    () => searchParams.get('q') ?? '',
+  )
   const categoryFilter = searchParams.get('kategori') ?? 'semua'
   const neighborhoodFilter = searchParams.get('kecamatan') ?? 'semua'
+  const minimumPrice = Number(searchParams.get('harga-min') ?? 0)
+  const maximumPrice = Number(searchParams.get('harga-max') ?? Infinity)
   const normalizedSearch = searchTerm.trim().toLocaleLowerCase('id-ID')
 
   const filteredProducts = products.filter((product) => {
@@ -38,17 +42,37 @@ export function CatalogPage() {
       .join(' ')
       .toLocaleLowerCase('id-ID')
     const matchesSearch = searchableText.includes(normalizedSearch)
+    const matchesPrice =
+      product.price >= minimumPrice && product.price <= maximumPrice
 
-    return matchesCategory && matchesNeighborhood && matchesSearch
+    return (
+      matchesCategory &&
+      matchesNeighborhood &&
+      matchesSearch &&
+      matchesPrice
+    )
   })
 
   function updateFilter(key: string, value: string) {
     const nextParams = new URLSearchParams(searchParams)
 
-    if (value === 'semua') {
+    if (value === 'semua' || value === '') {
       nextParams.delete(key)
     } else {
       nextParams.set(key, value)
+    }
+
+    setSearchParams(nextParams, { replace: true })
+  }
+
+  function updateSearch(value: string) {
+    setSearchTerm(value)
+    const nextParams = new URLSearchParams(searchParams)
+
+    if (value.trim()) {
+      nextParams.set('q', value)
+    } else {
+      nextParams.delete('q')
     }
 
     setSearchParams(nextParams, { replace: true })
@@ -81,7 +105,7 @@ export function CatalogPage() {
             autoComplete="off"
             id="catalog-search"
             label="Cari karya atau pengrajin"
-            onChange={(event) => setSearchTerm(event.target.value)}
+            onChange={(event) => updateSearch(event.target.value)}
             placeholder="Contoh: batik atau pengrajin"
             type="search"
             value={searchTerm}
@@ -131,6 +155,30 @@ export function CatalogPage() {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="catalog-price-range">
+            <Input
+              id="catalog-price-min"
+              label="Harga minimum"
+              min={0}
+              onChange={(event) =>
+                updateFilter('harga-min', event.target.value)
+              }
+              placeholder="Rp 0"
+              type="number"
+              value={searchParams.get('harga-min') ?? ''}
+            />
+            <Input
+              id="catalog-price-max"
+              label="Harga maksimum"
+              min={0}
+              onChange={(event) =>
+                updateFilter('harga-max', event.target.value)
+              }
+              placeholder="Rp 500.000"
+              type="number"
+              value={searchParams.get('harga-max') ?? ''}
+            />
           </div>
           <Button
             className="catalog-filters__reset"

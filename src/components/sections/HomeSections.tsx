@@ -1,10 +1,6 @@
-import { Link } from 'react-router-dom'
-import {
-  motion,
-  useAnimationControls,
-  useReducedMotion,
-} from 'motion/react'
-import { useEffect, useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import { useCallback, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import cityPhoto from '../../assets/hero-surabaya.jpg'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -12,33 +8,10 @@ import { Card } from '../ui/Card'
 import { Container } from '../ui/Container'
 import { Reveal } from '../ui/Reveal'
 import { SectionHeading } from '../ui/SectionHeading'
-import { RotatingWord } from './RotatingWord'
-import {
-  mascotMessages,
-  useMascotGuideActions,
-} from '../mascot/MascotGuideContext'
+import { mascotMessages } from '../mascot/MascotGuideContext'
+import { TypewriterHeadline } from './TypewriterHeadline'
 
 const heroEase = [0.2, 0.8, 0.2, 1] as const
-
-const headlineVariants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.12,
-    },
-  },
-}
-
-const heroWordVariants = {
-  hidden: { y: '110%' },
-  visible: {
-    y: '0%',
-    transition: {
-      duration: 0.28,
-      ease: heroEase,
-    },
-  },
-}
 
 const categories = [
   { name: 'Batik', detail: 'Motif penuh cerita', shape: 'batik' },
@@ -89,28 +62,19 @@ const heroHighlights = [
 
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion() ?? false
-  const [headlineFinished, setHeadlineFinished] = useState(false)
-  const headlineControls = useAnimationControls()
-
-  useEffect(() => {
-    if (prefersReducedMotion) return
-
-    let cancelled = false
-    const timeoutId = window.setTimeout(() => {
-      void headlineControls.start('visible').then(() => {
-        if (!cancelled) setHeadlineFinished(true)
-      })
-    }, 500)
-
-    return () => {
-      cancelled = true
-      window.clearTimeout(timeoutId)
-      headlineControls.stop()
-    }
-  }, [headlineControls, prefersReducedMotion])
+  const location = useLocation()
+  const [finishedLocationKey, setFinishedLocationKey] = useState('')
+  const headlineFinished = finishedLocationKey === location.key
+  const handleHeadlineFinished = useCallback(() => {
+    setFinishedLocationKey(location.key)
+  }, [location.key])
 
   return (
-    <section className="home-hero" aria-labelledby="home-hero-title">
+    <section
+      className="home-hero"
+      aria-labelledby="home-hero-title"
+      data-mascot-message={mascotMessages.welcome}
+    >
       <motion.img
         className="home-hero__image"
         src={cityPhoto}
@@ -135,30 +99,12 @@ export function HeroSection() {
           }}
         >
           <Badge variant="accent">Dari tangan Surabaya</Badge>
-          <motion.h1
-            id="home-hero-title"
-            aria-label="Setiap karya punya cerita."
-            variants={headlineVariants}
-            initial={prefersReducedMotion ? false : 'hidden'}
-            animate={prefersReducedMotion ? 'visible' : headlineControls}
-          >
-            <span className="home-hero__headline-visual" aria-hidden="true">
-              <span className="home-hero__word-clip">
-                <motion.span variants={heroWordVariants}>Setiap</motion.span>
-              </span>{' '}
-              <span className="home-hero__word-clip">
-                <motion.span variants={heroWordVariants}>karya</motion.span>
-              </span>{' '}
-              <span className="home-hero__word-clip">
-                <motion.span variants={heroWordVariants}>punya</motion.span>
-              </span>{' '}
-              <span className="home-hero__word-clip">
-                <motion.span variants={heroWordVariants}>
-                  <RotatingWord active={headlineFinished} />
-                </motion.span>
-              </span>
-            </span>
-          </motion.h1>
+          <h1 id="home-hero-title" aria-label="Setiap karya punya cerita.">
+            <TypewriterHeadline
+              key={location.key}
+              onFinished={handleHeadlineFinished}
+            />
+          </h1>
           <motion.div
             className="home-hero__intro"
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
@@ -204,7 +150,10 @@ export function HeroSection() {
 
 export function ProblemSolutionSection() {
   return (
-    <section className="home-problem section-space">
+    <section
+      className="home-problem section-space"
+      data-mascot-message={mascotMessages.problem}
+    >
       <Container>
         <div className="home-problem__grid">
           <Reveal className="home-problem__heading-reveal">
@@ -215,7 +164,11 @@ export function ProblemSolutionSection() {
             />
           </Reveal>
           <div className="home-problem__points">
-            <Card className="home-problem__point">
+            <Reveal
+              className="card home-problem__point"
+              delay={0.06}
+              scale={0.96}
+            >
               <span className="home-problem__number">01</span>
               <div>
                 <h3>Sulit menjangkau pembeli baru</h3>
@@ -224,8 +177,12 @@ export function ProblemSolutionSection() {
                   calon pembeli belum tahu karya mereka ada.
                 </p>
               </div>
-            </Card>
-            <Card className="home-problem__point">
+            </Reveal>
+            <Reveal
+              className="card home-problem__point"
+              delay={0.12}
+              scale={0.96}
+            >
               <span className="home-problem__number">02</span>
               <div>
                 <h3>Cerita di balik karya tak terlihat</h3>
@@ -234,9 +191,9 @@ export function ProblemSolutionSection() {
                   nilai karya—dan layak untuk dikenal.
                 </p>
               </div>
-            </Card>
+            </Reveal>
             <p className="home-problem__answer">
-              Ronce mempertemukan karya, cerita, dan pembeli dalam satu ruang.
+              SuroCraft mempertemukan karya, cerita, dan pembeli dalam satu ruang.
             </p>
           </div>
         </div>
@@ -246,13 +203,10 @@ export function ProblemSolutionSection() {
 }
 
 export function HowItWorksSection() {
-  const showMascotMessage = useMascotGuideActions()
-
   return (
     <section
       className="home-how section-space"
-      onFocus={() => showMascotMessage(mascotMessages.explore)}
-      onMouseEnter={() => showMascotMessage(mascotMessages.explore)}
+      data-mascot-message={mascotMessages.explore}
     >
       <Container>
         <Reveal>
@@ -264,8 +218,13 @@ export function HowItWorksSection() {
           />
         </Reveal>
         <div className="home-how__grid">
-          {steps.map((step) => (
-            <Card className="home-how__card" key={step.number}>
+          {steps.map((step, index) => (
+            <Reveal
+              className="card home-how__card"
+              delay={index * 0.07}
+              scale={0.96}
+              key={step.number}
+            >
               <span className="home-how__number">{step.number}</span>
               <span className="home-how__ornament" aria-hidden="true">
                 {step.icon === 'search' && (
@@ -290,7 +249,7 @@ export function HowItWorksSection() {
               </span>
               <h3>{step.title}</h3>
               <p>{step.description}</p>
-            </Card>
+            </Reveal>
           ))}
         </div>
       </Container>
@@ -299,10 +258,11 @@ export function HowItWorksSection() {
 }
 
 export function CategoriesSection() {
-  const showMascotMessage = useMascotGuideActions()
-
   return (
-    <section className="home-categories section-space">
+    <section
+      className="home-categories section-space"
+      data-mascot-message={mascotMessages.categories}
+    >
       <Container>
         <div className="home-categories__heading">
           <Reveal>
@@ -318,28 +278,34 @@ export function CategoriesSection() {
         </div>
         <div className="home-categories__grid">
           {categories.map((category, index) => (
-            <Link
-              aria-label={`Jelajahi kerajinan ${category.name}`}
-              className="home-category-link"
+            <Reveal
+              className="home-category-reveal"
+              delay={index * 0.07}
+              scale={0.96}
               key={category.name}
-              onFocus={() => showMascotMessage(mascotMessages.categories)}
-              onMouseEnter={() => showMascotMessage(mascotMessages.categories)}
-              to={`/kerajinan?kategori=${encodeURIComponent(category.name.toLowerCase())}`}
             >
-              <Card className={`home-category home-category--${category.shape}`}>
-                <div className="home-category__art" aria-hidden="true">
-                  <span>{String(index + 1).padStart(2, '0')}</span>
-                  <i />
-                </div>
-                <div className="home-category__copy">
-                  <h3>{category.name}</h3>
-                  <p>{category.detail}</p>
-                </div>
-                <span className="home-category__arrow" aria-hidden="true">
-                  ↗
-                </span>
-              </Card>
-            </Link>
+              <Link
+                aria-label={`Jelajahi kerajinan ${category.name}`}
+                className="home-category-link"
+                to={`/kerajinan?kategori=${encodeURIComponent(category.name.toLowerCase())}`}
+              >
+                <Card
+                  className={`home-category home-category--${category.shape}`}
+                >
+                  <div className="home-category__art" aria-hidden="true">
+                    <span>{String(index + 1).padStart(2, '0')}</span>
+                    <i />
+                  </div>
+                  <div className="home-category__copy">
+                    <h3>{category.name}</h3>
+                    <p>{category.detail}</p>
+                  </div>
+                  <span className="home-category__arrow" aria-hidden="true">
+                    ↗
+                  </span>
+                </Card>
+              </Link>
+            </Reveal>
           ))}
         </div>
       </Container>
@@ -348,15 +314,12 @@ export function CategoriesSection() {
 }
 
 export function ArtisanStorySection() {
-  const showMascotMessage = useMascotGuideActions()
-
   return (
     <section
       className="home-story section-space"
       id="cerita-pengrajin"
       aria-labelledby="home-story-title"
-      onFocus={() => showMascotMessage(mascotMessages.makers)}
-      onMouseEnter={() => showMascotMessage(mascotMessages.makers)}
+      data-mascot-message={mascotMessages.story}
     >
       <Container>
         <Card className="home-story__card">
@@ -411,29 +374,44 @@ export function ArtisanStorySection() {
 
 export function ImpactSection() {
   return (
-    <section className="home-impact section-space">
+    <section
+      className="home-impact section-space"
+      data-mascot-message={mascotMessages.impact}
+    >
       <Container>
         <div className="home-impact__inner">
           <Reveal>
             <SectionHeading
               eyebrow="Karya tumbuh, hidup ikut tumbuh"
               title="Ketika usaha lokal berkembang, lebih banyak peluang ikut terbuka."
-              description="Ronce mendukung semangat SDG 8: pekerjaan layak dan pertumbuhan ekonomi yang inklusif."
+              description="SuroCraft mendukung semangat SDG 8: pekerjaan layak dan pertumbuhan ekonomi yang inklusif."
             />
           </Reveal>
           <div className="home-impact__stats">
-            <Card className="home-impact__stat">
+            <Reveal
+              className="card home-impact__stat"
+              delay={0.06}
+              scale={0.96}
+            >
               <span className="home-impact__value">24</span>
               <span className="home-impact__label">UMKM bergabung</span>
-            </Card>
-            <Card className="home-impact__stat">
+            </Reveal>
+            <Reveal
+              className="card home-impact__stat"
+              delay={0.12}
+              scale={0.96}
+            >
               <span className="home-impact__value">5</span>
               <span className="home-impact__label">Kategori kerajinan</span>
-            </Card>
-            <Card className="home-impact__stat">
+            </Reveal>
+            <Reveal
+              className="card home-impact__stat"
+              delay={0.18}
+              scale={0.96}
+            >
               <span className="home-impact__value">11</span>
               <span className="home-impact__label">Kecamatan terjangkau</span>
-            </Card>
+            </Reveal>
             <p className="home-impact__disclaimer">
               Data ilustrasi untuk konsep.
             </p>
@@ -446,7 +424,10 @@ export function ImpactSection() {
 
 export function ClosingCtaSection() {
   return (
-    <section className="home-cta section-space">
+    <section
+      className="home-cta section-space"
+      data-mascot-message={mascotMessages.closing}
+    >
       <Container>
         <div className="home-cta__panel">
           <span className="home-cta__spark" aria-hidden="true">
@@ -469,7 +450,7 @@ export function ClosingCtaSection() {
             </Button>
           </div>
           <Link className="home-cta__text-link" to="/tentang">
-            Kenali misi Ronce <span aria-hidden="true">→</span>
+            Kenali misi SuroCraft <span aria-hidden="true">→</span>
           </Link>
         </div>
       </Container>

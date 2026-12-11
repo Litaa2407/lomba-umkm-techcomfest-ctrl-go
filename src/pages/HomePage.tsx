@@ -10,7 +10,7 @@ import {
 
 export function HomePage() {
   return (
-    <>
+    <div className="home-page">
       <HeroSection />
       <ProblemSolutionSection />
       <HowItWorksSection />
@@ -18,6 +18,6 @@ export function HomePage() {
       <ArtisanStorySection />
       <ImpactSection />
       <ClosingCtaSection />
-    </>
+    </div>
   )
 }

@@ -28,25 +28,126 @@ const benefits = [
   },
 ]
 
-export function RegisterBusinessPage() {
-  const [submitted, setSubmitted] = useState(false)
-  const [phoneError, setPhoneError] = useState<string>()
+const surabayaNeighborhoods = [
+  'Asemrowo',
+  'Benowo',
+  'Bubutan',
+  'Bulak',
+  'Dukuh Pakis',
+  'Gayungan',
+  'Genteng',
+  'Gubeng',
+  'Gunung Anyar',
+  'Jambangan',
+  'Karangpilang',
+  'Kenjeran',
+  'Krembangan',
+  'Lakarsantri',
+  'Mulyorejo',
+  'Pabean Cantian',
+  'Pakal',
+  'Rungkut',
+  'Sambikerep',
+  'Sawahan',
+  'Semampir',
+  'Simokerto',
+  'Sukolilo',
+  'Sukomanunggal',
+  'Tambaksari',
+  'Tandes',
+  'Tegalsari',
+  'Tenggilis Mejoyo',
+  'Wonokromo',
+  'Wonocolo',
+  'Wiyung',
+]
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+type SubmissionState = 'idle' | 'loading' | 'success' | 'error'
+
+const submissionStorageKey = 'surocraft-business-submissions'
+
+export function RegisterBusinessPage() {
+  const [submissionState, setSubmissionState] =
+    useState<SubmissionState>('idle')
+  const [phoneError, setPhoneError] = useState<string>()
+  const [neighborhoodError, setNeighborhoodError] = useState<string>()
+  const [submissionId, setSubmissionId] = useState('')
+  const [submissionError, setSubmissionError] = useState('')
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const formData = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const formData = new FormData(form)
     const phone = String(formData.get('whatsapp') ?? '')
     const phoneDigits = phone.replace(/\D/g, '')
+    const normalizedPhone = phoneDigits.startsWith('0')
+      ? `62${phoneDigits.slice(1)}`
+      : phoneDigits
+    const neighborhood = String(formData.get('neighborhood') ?? '').trim()
+    const normalizedNeighborhood = neighborhood.toLocaleLowerCase('id-ID')
+    const isSurabayaNeighborhood = surabayaNeighborhoods.some(
+      (item) =>
+        item.toLocaleLowerCase('id-ID') === normalizedNeighborhood,
+    )
 
-    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
-      setPhoneError('Masukkan nomor WhatsApp dengan 10–15 angka.')
-      setSubmitted(false)
+    if (!/^628\d{8,11}$/.test(normalizedPhone)) {
+      setPhoneError(
+        'Masukkan nomor WhatsApp Indonesia yang valid, misalnya 0812 3456 7890.',
+      )
+      setSubmissionState('idle')
+      return
+    }
+
+    if (!isSurabayaNeighborhood) {
+      setNeighborhoodError(
+        'Masukkan nama kecamatan yang berada di Kota Surabaya.',
+      )
+      setSubmissionState('idle')
       return
     }
 
     setPhoneError(undefined)
-    setSubmitted(true)
+    setNeighborhoodError(undefined)
+    setSubmissionError('')
+    setSubmissionState('loading')
+
+    try {
+      await new Promise((resolve) => window.setTimeout(resolve, 350))
+
+      const storedSubmissions = JSON.parse(
+        window.localStorage.getItem(submissionStorageKey) ?? '[]',
+      )
+      const submissions = Array.isArray(storedSubmissions)
+        ? storedSubmissions
+        : []
+      const id = `SC-${Date.now().toString().slice(-8)}`
+      const submission = {
+        id,
+        ownerName: String(formData.get('ownerName') ?? ''),
+        businessName: String(formData.get('businessName') ?? ''),
+        category: String(formData.get('category') ?? ''),
+        neighborhood,
+        whatsapp: normalizedPhone,
+        email: String(formData.get('email') ?? ''),
+        social: String(formData.get('social') ?? ''),
+        story: String(formData.get('story') ?? ''),
+        submittedAt: new Date().toISOString(),
+      }
+
+      window.localStorage.setItem(
+        submissionStorageKey,
+        JSON.stringify([...submissions, submission]),
+      )
+      setSubmissionId(id)
+      setSubmissionState('success')
+      form.reset()
+    } catch {
+      setSubmissionError(
+        'Data belum dapat disimpan pada browser ini. Coba lagi atau aktifkan penyimpanan lokal.',
+      )
+      setSubmissionState('error')
+    }
   }
 
   return (
@@ -56,7 +157,7 @@ export function RegisterBusinessPage() {
           <section className="registration-page__intro">
             <Badge variant="accent">Ruang untuk usaha lokal</Badge>
             <SectionHeading
-              eyebrow="Bergabung bersama Ronce"
+              eyebrow="Bergabung bersama SuroCraft"
               level={1}
               title="Bawa karya tanganmu lebih jauh."
               description="Kenalkan kerajinan dan ceritamu kepada lebih banyak orang di Surabaya."
@@ -78,7 +179,7 @@ export function RegisterBusinessPage() {
               ))}
             </div>
             <p className="registration-page__note">
-              Ronce adalah etalase digital untuk membantu pengrajin lokal
+              SuroCraft adalah etalase digital untuk membantu pengrajin lokal
               ditemukan dan dihubungi langsung.
             </p>
           </section>
@@ -92,20 +193,38 @@ export function RegisterBusinessPage() {
               </p>
             </div>
 
-            {submitted && (
+            {submissionState === 'loading' && (
+              <div className="registration-status" role="status">
+                Menyimpan pengajuan pada browser...
+              </div>
+            )}
+
+            {submissionState === 'success' && (
               <div className="registration-success" role="status">
-                <strong>Formulir berhasil divalidasi.</strong>
+                <strong>Pengajuan berhasil disimpan.</strong>
                 <span>
-                  Ini masih demo—informasi belum dikirim atau disimpan ke
-                  server.
+                  Nomor pengajuan: <strong>{submissionId}</strong>. Data
+                  tersimpan hanya pada browser ini.
                 </span>
               </div>
             )}
 
+            {submissionState === 'error' && (
+              <div className="registration-error" role="alert">
+                {submissionError}
+              </div>
+            )}
+
             <form
+              aria-busy={submissionState === 'loading'}
               className="registration-form"
               onChange={() => {
-                if (submitted) setSubmitted(false)
+                if (
+                  submissionState === 'success' ||
+                  submissionState === 'error'
+                ) {
+                  setSubmissionState('idle')
+                }
               }}
               onSubmit={handleSubmit}
             >
@@ -149,9 +268,11 @@ export function RegisterBusinessPage() {
                 </div>
                 <Input
                   autoComplete="address-level3"
+                  error={neighborhoodError}
                   id="business-neighborhood"
                   label="Kecamatan di Surabaya *"
                   name="neighborhood"
+                  onChange={() => setNeighborhoodError(undefined)}
                   placeholder="Contoh: Wonokromo"
                   required
                 />
@@ -216,12 +337,19 @@ export function RegisterBusinessPage() {
                 </span>
               </label>
 
-              <Button className="registration-form__submit" size="lg" type="submit">
-                Kirim pendaftaran
+              <Button
+                className="registration-form__submit"
+                disabled={submissionState === 'loading'}
+                size="lg"
+                type="submit"
+              >
+                {submissionState === 'loading'
+                  ? 'Menyimpan...'
+                  : 'Kirim pendaftaran'}
               </Button>
               <p className="registration-form__disclaimer">
-                Formulir ini belum terhubung ke backend. Data yang kamu isi
-                tidak dikirim atau disimpan.
+                Formulir ini menyimpan pengajuan pada browser. Data tidak
+                dikirim ke server.
               </p>
             </form>
           </Card>
