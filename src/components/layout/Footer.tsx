@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import suroCraftLogo from '../../assets/Logo SuroCraft.png'
 import { Button } from '../ui/Button'
 import { Container } from '../ui/Container'
 
@@ -8,20 +9,12 @@ export function Footer() {
       <Container>
         <div className="footer__main">
           <div className="footer__intro">
-            <Link className="brand brand--footer" to="/">
-              <span className="brand__mark" aria-hidden="true">
-                <svg viewBox="0 0 40 40" fill="none">
-                  <path
-                    d="M20 4.5c2.4 6.7 8.8 9.2 15.5 9.3-6.7 2.4-9.2 8.8-9.3 15.5-2.4-6.7-8.8-9.2-15.5-9.3 6.7-2.4 9.2-8.8 9.3-15.5Z"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="20" cy="19.8" r="2.3" fill="currentColor" />
-                </svg>
-              </span>
-              <span className="brand__name">ronce</span>
-              <span className="brand__city">SURABAYA</span>
+            <Link
+              className="brand brand--footer"
+              to="/"
+              aria-label="SuroCraft, beranda"
+            >
+              <img className="brand__logo" src={suroCraftLogo} alt="" />
             </Link>
             <p>
               Merayakan karya tangan, cerita, dan semangat pengrajin lokal

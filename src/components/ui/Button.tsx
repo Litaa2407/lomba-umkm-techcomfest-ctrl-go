@@ -1,7 +1,7 @@
 import type { MouseEventHandler, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-type ButtonVariant = 'primary' | 'accent' | 'outline' | 'ghost'
+type ButtonVariant = 'primary' | 'accent' | 'outline' | 'ghost' | 'glass'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 type ButtonProps = {
