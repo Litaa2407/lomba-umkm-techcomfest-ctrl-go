@@ -1,12 +1,13 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
 } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   artisans,
   craftCategories,
@@ -15,7 +16,12 @@ import {
 } from '../../data/products'
 import { Badge } from '../ui/Badge'
 import { mascotMessages } from '../mascot/MascotGuideContext'
-import type { ReefController, ReefQuality } from './reefScene'
+import { shopThemes } from './shopThemes'
+import type {
+  ReefController,
+  ReefQuality,
+  ReefViewMode,
+} from './reefScene'
 
 const categoryTint: Record<CraftCategory, string> = {
   Batik: '#f2967a',
@@ -27,6 +33,11 @@ const categoryTint: Record<CraftCategory, string> = {
 
 type Mode = ReefQuality | 'flat'
 type Filter = CraftCategory | 'Semua'
+type ExplorerLocationState = {
+  focusedArtisanId?: unknown
+}
+
+const explorerReturnKey = 'surocraft:artisan-explorer-return'
 
 // How much 3D this device gets. No WebGL, or data saver on, gets the flat
 // (2D) version of the same explorer; modest devices get the light 3D scene.
@@ -64,6 +75,8 @@ for (const product of products) {
 }
 
 export function ArtisanExplorer() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const prefersReducedMotion = useReducedMotion() ?? false
   const stageRef = useRef<HTMLDivElement>(null)
   const labelRef = useRef<HTMLDivElement>(null)
@@ -72,8 +85,26 @@ export function ArtisanExplorer() {
   const [mode] = useState<Mode>(detectMode)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [focusedIndex, setFocusedIndex] = useState(0)
+  const [focusedIndex, setFocusedIndex] = useState(() => {
+    const locationState = location.state as ExplorerLocationState | null
+    const savedId =
+      typeof window === 'undefined'
+        ? null
+        : window.sessionStorage.getItem(explorerReturnKey)
+    if (savedId) window.sessionStorage.removeItem(explorerReturnKey)
+    const requestedId =
+      savedId ??
+      (typeof locationState?.focusedArtisanId === 'string'
+        ? locationState.focusedArtisanId
+        : null)
+    const restoredIndex = artisans.findIndex(
+      (entry) => entry.id === requestedId,
+    )
+    return restoredIndex >= 0 ? restoredIndex : 0
+  })
   const [filter, setFilter] = useState<Filter>('Semua')
+  const [viewMode, setViewMode] = useState<ReefViewMode>('focus')
+  const viewModeRef = useRef<ReefViewMode>('focus')
 
   const show3d = mode !== 'flat' && !failed
   const artisan = artisans[focusedIndex]
@@ -90,6 +121,20 @@ export function ArtisanExplorer() {
         .map(({ index }) => index),
     [filter],
   )
+  const openArtisan = useCallback(
+    (id: string) => {
+      window.sessionStorage.setItem(explorerReturnKey, id)
+      navigate(`/pengrajin/${id}`, {
+        state: { focusedArtisanId: id },
+        viewTransition: true,
+      })
+    },
+    [navigate],
+  )
+
+  useEffect(() => {
+    viewModeRef.current = viewMode
+  }, [viewMode])
 
   // Build the 3D scene once; Three.js is only downloaded here
   useEffect(() => {
@@ -106,12 +151,16 @@ export function ArtisanExplorer() {
             logo: entry.logo,
             tint: categoryTint[entry.specialty],
             closed: Boolean(entry.isClosedPermanently),
+            theme: shopThemes[entry.id],
           })),
           quality: mode === 'high' ? 'high' : 'low',
           reducedMotion: prefersReducedMotion,
           initialIndex: 0,
+          initialViewMode: viewModeRef.current,
           label: labelRef.current,
           onFocusChange: setFocusedIndex,
+          onOpen: openArtisan,
+          onViewModeChange: setViewMode,
           onReady: () => setReady(true),
         })
       })
@@ -124,7 +173,7 @@ export function ArtisanExplorer() {
       controllerRef.current?.dispose()
       controllerRef.current = null
     }
-  }, [show3d, mode, prefersReducedMotion])
+  }, [show3d, mode, prefersReducedMotion, openArtisan])
 
   useEffect(() => {
     controllerRef.current?.focus(focusedIndex)
@@ -148,6 +197,10 @@ export function ArtisanExplorer() {
     )
   }, [filter, ready])
 
+  useEffect(() => {
+    controllerRef.current?.setViewMode(viewMode)
+  }, [viewMode, ready])
+
   const go = (direction: 1 | -1) => {
     const position = visibleIndexes.indexOf(focusedIndex)
     const next =
@@ -165,6 +218,12 @@ export function ArtisanExplorer() {
       const first = artisans.findIndex((entry) => entry.specialty === next)
       if (first >= 0) setFocusedIndex(first)
     }
+  }
+
+  const selectArtisan = (index: number) => {
+    controllerRef.current?.focus(index)
+    setFocusedIndex(index)
+    if (viewMode === 'overview') setViewMode('focus')
   }
 
   const flatNeighbours = [-1, 0, 1].map((offset) => {
@@ -206,7 +265,7 @@ export function ArtisanExplorer() {
               <button
                 className={`reef__flat-stall${slot === 1 ? ' reef__flat-stall--focus' : ''}`}
                 key={`${artisans[index].id}-${slot}`}
-                onClick={() => setFocusedIndex(index)}
+                onClick={() => selectArtisan(index)}
                 tabIndex={-1}
                 type="button"
               >
@@ -226,7 +285,7 @@ export function ArtisanExplorer() {
         <div
           className="reef__filters"
           role="group"
-          aria-label="Saring menurut kategori"
+          aria-label="Saring toko di pasar"
         >
           {(['Semua', ...availableCategories] as const).map((item) => (
             <button
@@ -245,12 +304,61 @@ export function ArtisanExplorer() {
             </button>
           ))}
         </div>
+        <p className="reef__filter-scope">
+          Filter menyaring tampilan pasar di atas.{' '}
+          <a
+            href="#artisan-directory"
+            onClick={() =>
+              document
+                .getElementById('artisan-directory')
+                ?.scrollIntoView({ behavior: 'auto' })
+            }
+          >
+            Daftar lengkap tetap di bawah.
+          </a>
+        </p>
+        {show3d && (
+          <div
+            className="reef__view-toggle"
+            role="group"
+            aria-label="Pilih tampilan pasar"
+          >
+            <button
+              aria-pressed={viewMode === 'focus'}
+              onClick={() => setViewMode('focus')}
+              type="button"
+            >
+              Fokus toko
+            </button>
+            <button
+              aria-pressed={viewMode === 'overview'}
+              onClick={() => setViewMode('overview')}
+              type="button"
+            >
+              Lihat semua
+            </button>
+          </div>
+        )}
+        <Link
+          aria-label={`Masuk ke toko ${artisan.name}`}
+          className="button button--primary button--md reef__quick-action"
+          onClick={() =>
+            window.sessionStorage.setItem(explorerReturnKey, artisan.id)
+          }
+          state={{ focusedArtisanId: artisan.id }}
+          to={`/pengrajin/${artisan.id}`}
+          viewTransition
+        >
+          Masuk toko <span aria-hidden="true">↗</span>
+        </Link>
       </header>
 
       <div className="reef__dock">
-        <p className="reef__hint" aria-hidden="true">
+        <p className="reef__hint">
           {show3d
-            ? 'Geser untuk berkeliling, ketuk toko untuk mampir'
+            ? viewMode === 'overview'
+              ? 'Ketuk toko untuk memfokuskan; ketuk toko terpilih lagi untuk masuk.'
+              : 'Geser untuk berkeliling. Ketuk toko lain untuk memilih, lalu ketuk toko terpilih untuk masuk.'
             : 'Pilih toko di bawah'}
         </p>
         <div className="reef__dock-row">
@@ -262,7 +370,12 @@ export function ArtisanExplorer() {
           >
             ←
           </button>
-          <div className="reef__strip" ref={stripRef} aria-label="Semua toko">
+          <div
+            className="reef__strip"
+            ref={stripRef}
+            role="group"
+            aria-label="Pilih toko"
+          >
             {artisans.map((entry, index) => {
               const shown = visibleIndexes.includes(index)
               return (
@@ -272,7 +385,7 @@ export function ArtisanExplorer() {
                   className="reef__strip-item"
                   disabled={!shown}
                   key={entry.id}
-                  onClick={() => setFocusedIndex(index)}
+                  onClick={() => selectArtisan(index)}
                   title={entry.name}
                   type="button"
                 >
@@ -355,6 +468,10 @@ export function ArtisanExplorer() {
             ) : (
               <Link
                 className="button button--primary button--md"
+                onClick={() =>
+                  window.sessionStorage.setItem(explorerReturnKey, artisan.id)
+                }
+                state={{ focusedArtisanId: artisan.id }}
                 to={`/pengrajin/${artisan.id}`}
                 viewTransition
               >
@@ -370,6 +487,11 @@ export function ArtisanExplorer() {
               Petunjuk arah
             </a>
           </div>
+          {show3d && (
+            <p className="reef__card-hint">
+              Ketuk toko yang sedang dipilih atau tekan “Masuk toko” untuk melihat produk.
+            </p>
+          )}
         </motion.article>
       </AnimatePresence>
     </section>

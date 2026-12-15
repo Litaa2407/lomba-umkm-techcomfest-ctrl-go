@@ -11,7 +11,7 @@ export function ArtisansPage() {
     <div className="artisans-page">
       <ArtisanExplorer />
 
-      <Container>
+      <Container id="artisan-directory">
         <div className="artisans-page__list-heading">
           <SectionHeading
             eyebrow="Daftar lengkap"

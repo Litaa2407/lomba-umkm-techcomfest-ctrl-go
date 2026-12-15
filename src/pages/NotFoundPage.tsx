@@ -1,4 +1,4 @@
-import mascotImage from '../assets/Maskot-SuroCraft.png'
+import mascotImage from '../assets/Maskot-SuroCraft.webp'
 import { Button } from '../components/ui/Button'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'

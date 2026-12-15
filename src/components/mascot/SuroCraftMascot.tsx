@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useLocation } from 'react-router-dom'
-import mascotImage from '../../assets/Maskot-SuroCraft.png'
+import mascotImage from '../../assets/Maskot-SuroCraft.webp'
 import { useMascotGuideState } from './MascotGuideContext'
 import { MascotEyes } from './MascotEyes'
 import { MascotSpeechBubble } from './MascotSpeechBubble'

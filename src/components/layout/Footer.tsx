@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import suroCraftLogo from '../../assets/Logo SuroCraft.png'
+import suroCraftLogo from '../../assets/Logo SuroCraft.webp'
 import { Button } from '../ui/Button'
 import { Container } from '../ui/Container'
 
