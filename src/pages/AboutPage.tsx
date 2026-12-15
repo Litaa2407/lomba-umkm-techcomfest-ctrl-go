@@ -230,10 +230,6 @@ export function AboutPage() {
               ))}
             </div>
 
-            <a className="about-hero__dive" href="#tentang-nama">
-              <span aria-hidden="true" className="about-hero__bubble" />
-              Selami ceritanya
-            </a>
           </div>
         </Container>
       </section>

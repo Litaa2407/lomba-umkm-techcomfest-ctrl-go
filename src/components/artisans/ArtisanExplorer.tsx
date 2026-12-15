@@ -338,6 +338,16 @@ export function ArtisanExplorer() {
             </button>
           </div>
         )}
+      </header>
+
+      <div className="reef__dock">
+        <p className="reef__hint">
+          {show3d
+            ? viewMode === 'overview'
+              ? 'Ketuk toko untuk memfokuskan; ketuk toko terpilih lagi untuk masuk.'
+              : 'Geser untuk berkeliling. Ketuk toko lain untuk memilih, lalu ketuk toko terpilih untuk masuk.'
+            : 'Pilih toko di bawah'}
+        </p>
         <Link
           aria-label={`Masuk ke toko ${artisan.name}`}
           className="button button--primary button--md reef__quick-action"
@@ -350,16 +360,6 @@ export function ArtisanExplorer() {
         >
           Masuk toko <span aria-hidden="true">↗</span>
         </Link>
-      </header>
-
-      <div className="reef__dock">
-        <p className="reef__hint">
-          {show3d
-            ? viewMode === 'overview'
-              ? 'Ketuk toko untuk memfokuskan; ketuk toko terpilih lagi untuk masuk.'
-              : 'Geser untuk berkeliling. Ketuk toko lain untuk memilih, lalu ketuk toko terpilih untuk masuk.'
-            : 'Pilih toko di bawah'}
-        </p>
         <div className="reef__dock-row">
           <button
             aria-label="Toko sebelumnya"
