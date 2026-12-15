@@ -49,6 +49,36 @@ export const artisanStories: Record<string, ArtisanStory> = {
   'decak-handmade': {},
 }
 
+export const clayCraftProcess: {
+  intro: string
+  steps: CraftStep[]
+} = {
+  intro:
+    'Polymer clay, air-dry clay, dan deco clay memiliki cara pengerasan yang berbeda. Langkah tepatnya mengikuti jenis bahan dan teknik pengrajin.',
+  steps: [
+    {
+      title: 'Menyiapkan bahan',
+      description:
+        'Pilih clay sesuai karya, lalu siapkan permukaan dan alat agar bahan tetap bersih saat dibentuk.',
+    },
+    {
+      title: 'Membentuk detail',
+      description:
+        'Bentuk bagian utama, tambahkan detail, lalu satukan bagian-bagian kecil dengan hati-hati.',
+    },
+    {
+      title: 'Mengeraskan karya',
+      description:
+        'Keringkan atau keraskan karya sesuai petunjuk jenis clay yang digunakan.',
+    },
+    {
+      title: 'Finishing',
+      description:
+        'Rapikan permukaan dan tambahkan warna, pelapis, atau aksesori jika sesuai dengan bahan.',
+    },
+  ],
+}
+
 // How each craft is generally made. This is general craft knowledge, shown
 // as "how this kind of craft is usually made", never as a claim about one
 // particular artisan. An artisan's own processSteps replace it.

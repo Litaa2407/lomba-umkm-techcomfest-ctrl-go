@@ -11,7 +11,11 @@ import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
 import { SectionHeading } from '../components/ui/SectionHeading'
 import { mascotMessages } from '../components/mascot/MascotGuideContext'
-import { artisanStories, craftProcesses } from '../data/artisanStories'
+import {
+  artisanStories,
+  clayCraftProcess,
+  craftProcesses,
+} from '../data/artisanStories'
 import { artisans, formatRupiah, products } from '../data/products'
 
 export function ArtisanDetailPage() {
@@ -39,12 +43,31 @@ export function ArtisanDetailPage() {
     (product) => product.artisan.id === artisan.id,
   )
   const story = artisanStories[artisan.id] ?? {}
+  const hasArtisanStory = Boolean(
+    story.paragraphs?.length ||
+      story.founder ||
+      story.since ||
+      story.quote ||
+      story.signature,
+  )
   const paragraphs = story.paragraphs?.length
     ? story.paragraphs
     : [artisan.story]
   const ownProcess = Boolean(story.processSteps?.length)
-  const process = craftProcesses[artisan.specialty]
+  const isClayCraft =
+    artisanProducts.length > 0 &&
+    artisanProducts.every((product) =>
+      product.materials.toLowerCase().includes('clay'),
+    )
+  const process = isClayCraft
+    ? clayCraftProcess
+    : craftProcesses[artisan.specialty]
   const steps = ownProcess ? story.processSteps! : process.steps
+  const processEyebrow = ownProcess
+    ? `Cara ${artisan.name} berkarya`
+    : isClayCraft
+      ? 'Proses umum kerajinan clay'
+      : `Proses umum kerajinan ${artisan.specialty.toLowerCase()}`
 
   // "Sekilas" facts, all taken from the catalogue data
   const materials = [
@@ -64,7 +87,13 @@ export function ArtisanDetailPage() {
         <nav className="product-breadcrumb" aria-label="Breadcrumb">
           <Link viewTransition to="/">Beranda</Link>
           <span aria-hidden="true">/</span>
-          <Link viewTransition to="/pengrajin">Pengrajin</Link>
+          <Link
+            state={{ focusedArtisanId: artisan.id }}
+            viewTransition
+            to="/pengrajin"
+          >
+            Pengrajin
+          </Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{artisan.name}</span>
         </nav>
@@ -90,11 +119,29 @@ export function ArtisanDetailPage() {
             <p>
               {artisan.area}, Kecamatan {artisan.neighborhood}, Surabaya
             </p>
+            <a
+              className="button button--primary button--md artisan-detail__products-link"
+              href="#artisan-products"
+              onClick={() =>
+                document
+                  .getElementById('artisan-products')
+                  ?.scrollIntoView({ behavior: 'auto' })
+              }
+            >
+              Lihat produk ({artisanProducts.length})
+            </a>
           </div>
           {artisan.isClosedPermanently && (
             <Badge variant="accent">Tutup permanen</Badge>
           )}
         </div>
+
+        <p className="artisan-detail__disclaimer" role="note">
+          Alamat dan jam mengikuti daftar yang diberikan. Cerita dan nama karya
+          bersifat ilustrasi; pastikan harga dan ketersediaan sebelum berkunjung.
+          {!hasArtisanStory &&
+            ' Cerita khusus dari pengrajin belum tersedia.'}
+        </p>
 
         <div className="artisan-detail__info-grid">
           <div className="card artisan-detail__info-card">
@@ -108,12 +155,53 @@ export function ArtisanDetailPage() {
         </div>
 
         <section
+          className="artisan-detail__products"
+          id="artisan-products"
+          aria-labelledby="artisan-products-title"
+          data-mascot-message={mascotMessages.artisanProducts}
+        >
+          <SectionHeading
+            eyebrow="Karya dari pengrajin ini"
+            level={2}
+            title={`Produk ${artisan.name}`}
+          />
+          {artisanProducts.length > 0 ? (
+            <div className="catalog-grid">
+              {artisanProducts.map((product, index) => (
+                <Reveal delay={index * 0.07} key={product.id}>
+                  <ProductCard product={product} />
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <Card className="catalog-empty">
+              <h3>Belum ada produk aktif dalam katalog.</h3>
+              <p>
+                Pengrajin ini tercatat tutup permanen, sehingga belum ada
+                produk aktif yang ditampilkan.
+              </p>
+              <Link
+                className="button button--primary button--md"
+                state={{ focusedArtisanId: artisan.id }}
+                to="/pengrajin"
+              >
+                Kembali ke daftar pengrajin
+              </Link>
+            </Card>
+          )}
+        </section>
+
+        <section
           className="artisan-story"
           aria-labelledby="artisan-story-title"
         >
           <div className="artisan-story__main">
-            <p className="section-heading__eyebrow">Cerita usaha</p>
-            <h2 id="artisan-story-title">Di balik {artisan.name}</h2>
+            <p className="section-heading__eyebrow">
+              {hasArtisanStory ? 'Cerita usaha' : 'Ringkasan usaha ilustratif'}
+            </p>
+            <h2 id="artisan-story-title">
+              {hasArtisanStory ? `Di balik ${artisan.name}` : `Tentang ${artisan.name}`}
+            </h2>
             {(story.founder || story.since) && (
               <p className="artisan-story__meta">
                 {story.founder && <span>Dikelola {story.founder}</span>}
@@ -180,17 +268,13 @@ export function ArtisanDetailPage() {
         <section className="artisan-process" aria-label="Proses pembuatan">
           <Reveal>
             <SectionHeading
-              eyebrow={
-                ownProcess
-                  ? `Cara ${artisan.name} berkarya`
-                  : `Proses umum kerajinan ${artisan.specialty.toLowerCase()}`
-              }
+              eyebrow={processEyebrow}
               level={2}
               title="Dari tangan ke karya"
               description={
                 ownProcess
                   ? undefined
-                  : `${process.intro} Proses di tiap pengrajin bisa berbeda.`
+                  : `${process.intro} Ini gambaran umum; proses tiap pengrajin dapat berbeda.`
               }
             />
           </Reveal>
@@ -222,35 +306,6 @@ export function ArtisanDetailPage() {
           )}
         </section>
 
-        <section
-          className="artisan-detail__products"
-          aria-labelledby="artisan-products-title"
-          data-mascot-message={mascotMessages.artisanProducts}
-        >
-          <SectionHeading
-            eyebrow="Karya dari pengrajin ini"
-            level={2}
-            title={`Produk ${artisan.name}`}
-          />
-          {artisanProducts.length > 0 ? (
-            <div className="catalog-grid">
-              {artisanProducts.map((product, index) => (
-                <Reveal delay={index * 0.07} key={product.id}>
-                  <ProductCard product={product} />
-                </Reveal>
-              ))}
-            </div>
-          ) : (
-            <Card className="catalog-empty">
-              <h3>Belum ada produk aktif dalam katalog.</h3>
-              <p>
-                Pengrajin ini tercatat tutup permanen, sehingga belum ada
-                produk aktif yang ditampilkan.
-              </p>
-              <Button to="/pengrajin">Kembali ke daftar pengrajin</Button>
-            </Card>
-          )}
-        </section>
       </Container>
     </div>
   )

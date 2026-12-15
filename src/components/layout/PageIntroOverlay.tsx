@@ -11,8 +11,8 @@ import mascotImage from '../../assets/maskot-surocraft.webp'
 
 const ease = [0.2, 0.8, 0.2, 1] as const
 const TITLE = 'SuroCraft'.split('')
-const MIN_DURATION = 2800
-const MAX_DURATION = 6500
+const MIN_DURATION = 1200
+const MAX_DURATION = 3000
 
 // Deterministic "random" values so render stays pure
 const BUBBLES = Array.from({ length: 22 }, (_, index) => ({
@@ -131,7 +131,7 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
           exit={
             prefersReducedMotion
               ? { opacity: 0, transition: { duration: 0.2 } }
-              : { y: '-118%', transition: { duration: 1.05, ease: [0.7, 0, 0.2, 1] } }
+              : { y: '-118%', transition: { duration: 0.55, ease: [0.7, 0, 0.2, 1] } }
           }
           initial={{ opacity: 1 }}
           ref={fillRef}

@@ -8,6 +8,7 @@ import { HomePage } from './pages/HomePage'
 const router = createBrowserRouter([
   {
     element: <Layout />,
+    HydrateFallback: Layout,
     children: [
       { index: true, element: <HomePage /> },
       {

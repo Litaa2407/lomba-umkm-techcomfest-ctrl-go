@@ -1584,6 +1584,23 @@ button {
   line-height: 1.7;
 }
 
+.artisan-detail__products-link {
+  width: fit-content;
+  margin-top: 12px;
+  text-decoration: none;
+}
+
+.artisan-detail__disclaimer {
+  margin: 12px 0 24px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 12px 12px 0;
+  background: rgba(8, 30, 62, 0.42);
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
 .artisan-detail__info-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1603,6 +1620,7 @@ button {
 
 .artisan-detail__products {
   margin-top: 58px;
+  scroll-margin-top: 88px;
 }
 
 .artisan-detail__products > .section-heading {
@@ -5536,9 +5554,9 @@ body {
     'card';
   /* minmax(0, …): the logo strip scrolls instead of widening the page */
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: clamp(12px, 2vw, 18px);
   margin-bottom: clamp(56px, 8vw, 96px);
-  padding-top: 28px;
+  padding-top: clamp(20px, 3vw, 36px);
 }
 
 .reef__head,
@@ -5565,7 +5583,7 @@ body {
 .reef__stage {
   position: relative;
   grid-area: stage;
-  height: clamp(320px, 54svh, 500px);
+  height: clamp(280px, 48svh, 460px);
   overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
@@ -5652,6 +5670,23 @@ body {
   gap: 8px;
 }
 
+.reef__filter-scope {
+  margin: 8px 0 0;
+  color: rgba(234, 252, 255, 0.7);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+#artisan-directory {
+  scroll-margin-top: 88px;
+}
+
+.reef__filter-scope a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .reef__chip {
   display: inline-flex;
   align-items: center;
@@ -5690,6 +5725,34 @@ body {
   color: var(--color-deep);
 }
 
+.reef__view-toggle {
+  display: inline-flex;
+  gap: 3px;
+  margin-top: 12px;
+  padding: 3px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: rgba(4, 26, 56, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.reef__view-toggle button {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(234, 252, 255, 0.72);
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.reef__view-toggle button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--color-deep);
+}
+
 .reef__dock {
   display: grid;
   grid-area: dock;
@@ -5702,22 +5765,30 @@ body {
 }
 
 .reef__hint {
+  max-width: 100%;
   margin: 0;
   color: rgba(234, 252, 255, 0.7);
   font-size: 0.78rem;
+  text-align: center;
 }
 
 .reef__dock-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 100%;
+  width: min(100%, 720px);
+  min-width: 0;
   padding: 6px;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
   background: rgba(4, 26, 56, 0.6);
+  box-sizing: border-box;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+.reef__quick-action {
+  display: none;
 }
 
 .reef__arrow {
@@ -5744,6 +5815,7 @@ body {
 
 .reef__strip {
   display: flex;
+  flex: 1 1 0;
   gap: 8px;
   min-width: 0;
   padding: 4px 2px;
@@ -5914,6 +5986,13 @@ body {
   text-decoration: none;
 }
 
+.reef__card-hint {
+  margin: 10px 0 0;
+  color: rgba(234, 252, 255, 0.66);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
 .reef__card-closed {
   padding: 8px 14px;
   border-radius: 999px;
@@ -5960,11 +6039,11 @@ body {
   animation-delay: 0s;
 }
 
-/* Wide screens: one full-height stage, panel on the left, scene on the right */
-@media (min-width: 960px) {
+/* Spacious screens: float the panels over the scene without crowding them */
+@media (min-width: 1200px) and (min-height: 640px) {
   .reef {
     display: block;
-    height: clamp(660px, calc(100svh - 86px), 920px);
+    height: clamp(560px, calc(100svh - 86px), 980px);
     padding-top: 0;
   }
 
@@ -5999,8 +6078,25 @@ body {
     top: clamp(28px, 5%, 56px);
   }
 
+  .reef__head h1 {
+    max-width: 16ch;
+    font-size: clamp(2rem, 2.8vw, 2.75rem);
+  }
+
   .reef__card {
     bottom: clamp(28px, 5%, 52px);
+    gap: 9px;
+    padding: 16px;
+  }
+
+  .reef__card-logo {
+    width: 48px;
+    height: 48px;
+  }
+
+  .reef__card-products a {
+    width: 46px;
+    height: 46px;
   }
 
   .reef__flat {
@@ -6019,7 +6115,31 @@ body {
   }
 }
 
-@media (max-width: 959px) {
+@media (min-width: 1200px) and (min-height: 640px) and (max-height: 899px) {
+  .reef__card {
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .reef__card-story {
+    display: none;
+  }
+
+  .reef__card-facts {
+    padding-block: 8px;
+  }
+
+  .reef__card-products a {
+    width: 40px;
+    height: 40px;
+  }
+
+  .reef__card-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 1199px) {
   .reef__filters {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -6035,7 +6155,25 @@ body {
   }
 }
 
+@media (max-width: 639px) {
+  .reef__filters {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
 @media (max-width: 559px) {
+  .reef__stage {
+    height: clamp(220px, 34svh, 290px);
+  }
+
+  .reef__quick-action {
+    display: inline-flex;
+    width: 100%;
+    justify-content: center;
+    margin-top: 12px;
+  }
+
   .reef__card {
     padding: 16px;
   }
