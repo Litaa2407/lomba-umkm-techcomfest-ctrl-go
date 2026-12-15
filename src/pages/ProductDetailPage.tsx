@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   Link,
   useLocation,
@@ -99,7 +98,6 @@ export function ProductDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const reduceMotion = useReducedMotion()
   const product = products.find((item) => item.id === id)
   const navigationType = useNavigationType()
   const artisanPath = `/pengrajin/${product?.artisan.id ?? ''}`
@@ -111,9 +109,6 @@ export function ProductDetailPage() {
   const morphsLogo =
     involvesArtisanPage && Boolean(product && isMakerJump(product.artisan.id))
   const [activeImageIndex, setActiveImageIndex] = useState(0)
-  const [zoomed, setZoomed] = useState(false)
-  const zoomTriggerRef = useRef<HTMLButtonElement>(null)
-  const zoomDialogRef = useRef<HTMLDivElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   // The bottom bar on phones only shows once the main buttons scroll away
   const [actionsVisible, setActionsVisible] = useState(true)
@@ -138,47 +133,6 @@ export function ProductDetailPage() {
   useEffect(() => {
     if (navigationType !== 'POP') rememberMakerJump(null)
   }, [id, navigationType])
-
-  useEffect(() => {
-    if (!zoomed) return
-
-    const dialog = zoomDialogRef.current
-    const focusableElements = () =>
-      dialog?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )
-    focusableElements()?.[0]?.focus()
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setZoomed(false)
-      if (event.key !== 'Tab') return
-
-      const focusable = focusableElements()
-      const first = focusable?.[0]
-      const last = focusable?.[focusable.length - 1]
-      if (!first || !last) {
-        event.preventDefault()
-        return
-      }
-
-      if (
-        event.shiftKey &&
-        (document.activeElement === first || !dialog?.contains(document.activeElement))
-      ) {
-        event.preventDefault()
-        last.focus()
-      } else if (
-        !event.shiftKey &&
-        (document.activeElement === last || !dialog?.contains(document.activeElement))
-      ) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [zoomed])
 
   if (!product) {
     return (
@@ -268,13 +222,7 @@ export function ProductDetailPage() {
           <div className="pd-gallery">
             <div className="pd-photo">
               <span className="pd-photo__glow" aria-hidden="true" />
-              <button
-                type="button"
-                className="pd-photo__frame"
-                ref={zoomTriggerRef}
-                onClick={() => setZoomed(true)}
-                aria-label={`Perbesar foto ${product.name}`}
-              >
+              <div className="pd-photo__frame">
                 <img
                   alt={activeImage.alt}
                   className="pd-photo__image"
@@ -285,14 +233,7 @@ export function ProductDetailPage() {
                       : productPhotoTransitionName(product.id),
                   }}
                 />
-                <span className="pd-photo__zoom" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <circle cx="11" cy="11" r="6.5" />
-                    <path d="m20 20-4.2-4.2M11 8v6M8 11h6" />
-                  </svg>
-                  Perbesar
-                </span>
-              </button>
+              </div>
               <span className="pd-photo__stamp" aria-hidden="true">
                 Buatan tangan
                 <strong>Surabaya</strong>
@@ -525,9 +466,9 @@ export function ProductDetailPage() {
 
       <div
         className="pd-dock"
-        data-hidden={actionsVisible || zoomed || undefined}
-        aria-hidden={actionsVisible || zoomed || undefined}
-        inert={actionsVisible || zoomed || undefined}
+        data-hidden={actionsVisible || undefined}
+        aria-hidden={actionsVisible || undefined}
+        inert={actionsVisible || undefined}
       >
         <div className="pd-dock__price">
           <span>{product.category}</span>
@@ -543,41 +484,6 @@ export function ProductDetailPage() {
         </a>
       </div>
 
-      <AnimatePresence
-        onExitComplete={() => zoomTriggerRef.current?.focus()}
-      >
-        {zoomed && (
-          <motion.div
-            className="pd-zoom"
-            ref={zoomDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Foto ${product.name}`}
-            data-lenis-prevent
-            onClick={() => setZoomed(false)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.2 }}
-          >
-            <motion.img
-              src={activeImage.src}
-              alt={activeImage.alt}
-              initial={reduceMotion ? false : { scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={reduceMotion ? undefined : { scale: 0.95, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            />
-            <button
-              type="button"
-              className="pd-zoom__close"
-              onClick={() => setZoomed(false)}
-            >
-              Tutup <span aria-hidden="true">×</span>
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }

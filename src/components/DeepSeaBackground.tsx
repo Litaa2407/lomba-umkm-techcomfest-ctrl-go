@@ -1,7 +1,26 @@
-import { useCallback, useEffect, useRef } from 'react'
-import AmbientFish from './AmbientFish'
+import { useEffect, useRef } from 'react'
+import {
+  type Crab,
+  type Octopus,
+  type RGB,
+  type Shark,
+  type Species,
+  PLANKTON,
+  SPECIES,
+  clamp,
+  drawAngler,
+  drawCrab,
+  drawFish,
+  drawOctopus,
+  drawShark,
+  glows,
+  makeCrab,
+  makeOctopus,
+  makeShark,
+  mix,
+  rgba,
+} from './sea/seaLife'
 
-type RGB = [number, number, number]
 type Particle = {
   x: number
   y: number
@@ -21,125 +40,127 @@ const STOPS: [number, RGB][] = [
   [1, [2, 5, 15]],
 ]
 
+type Zone = {
+  // Depth range (0 = surface, 1 = seabed) where these fish live
+  from: number
+  to: number
+  pick: () => Species
+  size: [number, number]
+  count: [number, number]
+  speed: [number, number]
+}
+
+const ZONES: Zone[] = [
+  {
+    from: 0,
+    to: 0.36,
+    pick: () => (Math.random() < 0.6 ? SPECIES.sardine : SPECIES.fusilier),
+    size: [9, 14],
+    count: [14, 24],
+    speed: [22, 46],
+  },
+  {
+    from: 0.26,
+    to: 0.64,
+    pick: () => SPECIES.trevally,
+    size: [20, 28],
+    count: [4, 7],
+    speed: [30, 48],
+  },
+  {
+    from: 0.54,
+    to: 0.9,
+    pick: () => (Math.random() < 0.6 ? SPECIES.tuna : SPECIES.grouper),
+    size: [38, 52],
+    count: [2, 4],
+    speed: [14, 42],
+  },
+  {
+    from: 0.8,
+    to: 1.2,
+    pick: () => SPECIES.lanternfish,
+    size: [7, 10],
+    count: [6, 11],
+    speed: [14, 24],
+  },
+  {
+    from: 0.82,
+    to: 1.2,
+    pick: () => SPECIES.angler,
+    size: [40, 54],
+    count: [1, 1],
+    speed: [6, 11],
+  },
+]
+
+// Which zones get how many schools (phones get fewer)
+const ZONE_PLAN = { wide: [6, 4, 3, 2, 2], narrow: [4, 2, 2, 1, 1] }
+const ZONE_FADE = 0.08
+
+const between = ([min, max]: [number, number]) => min + Math.random() * (max - min)
+
 type FishSchool = {
   x: number
   y: number
   dir: 1 | -1
   speed: number
   size: number
-  members: { dx: number; dy: number; t: number }[]
+  // 0 = close to the glass, 1 = far off in the blue
+  depth: number
+  zone: number
+  species: Species
+  members: { dx: number; dy: number; t: number; pace: number }[]
 }
-
-type Shark = {
-  x: number
-  y: number
-  dir: 1 | -1
-  speed: number
-  size: number
-}
-
-const PLANKTON = ['#4dffd2', '#ff8fc0', '#a98bff', '#ffb347', '#7ad3ff']
 
 function makeSchool(
   width: number,
   height: number,
   offscreen: boolean,
+  zoneIndex: number,
 ): FishSchool {
+  const zone = ZONES[zoneIndex]
+  const species = zone.pick()
   const dir = Math.random() < 0.5 ? 1 : -1
-  const size = 5 + Math.random() * 5
-  const count = 5 + Math.floor(Math.random() * 7)
+  // Big fish keep closer, so they read as big rather than far away
+  const depth = Math.random() * (zoneIndex >= 2 ? 0.45 : 0.75)
+  const size = between(zone.size) * (1.2 - depth * 0.55)
+  const count =
+    species === SPECIES.grouper ? 1 : Math.round(between(zone.count))
+  const spread = 50 + size * 5
+  // Groupers hang about; tuna and trevally cruise
+  const speed =
+    species === SPECIES.grouper ? between([10, 16]) : between(zone.speed)
 
   return {
     x: offscreen
       ? dir === 1
-        ? -160 - Math.random() * width * 0.5
-        : width + 160 + Math.random() * width * 0.5
+        ? -size * 4 - 120 - Math.random() * width * 0.5
+        : width + size * 4 + 120 + Math.random() * width * 0.5
       : Math.random() * width,
     y: height * (0.15 + Math.random() * 0.7),
     dir,
-    speed: 18 + Math.random() * 26,
+    speed: speed * (1.1 - depth * 0.4),
     size,
+    depth,
+    zone: zoneIndex,
+    species,
     members: Array.from({ length: count }, () => ({
-      dx: (Math.random() - 0.5) * 120,
-      dy: (Math.random() - 0.5) * 50,
-      t: Math.random() * 6,
+      dx: count === 1 ? 0 : (Math.random() - 0.5) * spread * 1.6,
+      dy: count === 1 ? 0 : (Math.random() - 0.5) * spread * 0.55,
+      t: Math.random() * 100,
+      pace: 0.85 + Math.random() * 0.3,
     })),
   }
 }
 
-function makeShark(width: number, height: number): Shark {
-  const dir = Math.random() < 0.5 ? 1 : -1
-  const size = Math.max(120, Math.min(260, width * 0.16))
-
-  return {
-    x: dir === 1 ? -size * 2 : width + size * 2,
-    y: height * (0.3 + Math.random() * 0.4),
-    dir,
-    speed: 22 + Math.random() * 10,
-    size,
-  }
+// How much of a zone's fish show at this depth (soft at its edges)
+function zoneShare(zone: Zone, progress: number) {
+  const rise = clamp((progress - zone.from + ZONE_FADE) / (ZONE_FADE * 2), 0, 1)
+  const fall = clamp((zone.to - progress + ZONE_FADE) / (ZONE_FADE * 2), 0, 1)
+  return Math.min(rise, fall)
 }
 
-function drawFish(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  dir: number,
-  wiggle: number,
-) {
-  context.save()
-  context.translate(x, y)
-  context.scale(dir, 1)
-  context.beginPath()
-  context.ellipse(0, 0, size, size * 0.38, 0, 0, Math.PI * 2)
-  context.moveTo(-size * 0.8, 0)
-  context.lineTo(-size * 1.6, -size * 0.45 + wiggle)
-  context.lineTo(-size * 1.6, size * 0.45 + wiggle)
-  context.closePath()
-  context.fill()
-  context.restore()
-}
-
-// Sura, the shark of the Suro-Boyo legend, drawn as a soft silhouette
-function drawShark(
-  context: CanvasRenderingContext2D,
-  shark: Shark,
-  time: number,
-) {
-  const s = shark.size
-  const sway = Math.sin(time * 2.2) * s * 0.06
-
-  context.save()
-  context.translate(shark.x, shark.y + Math.sin(time * 0.6) * 10)
-  context.scale(shark.dir, 1)
-  context.beginPath()
-  context.moveTo(s * 0.62, 0)
-  context.quadraticCurveTo(s * 0.4, -s * 0.15, 0, -s * 0.13)
-  context.lineTo(s * 0.05, -s * 0.36)
-  context.lineTo(-s * 0.16, -s * 0.12)
-  context.quadraticCurveTo(
-    -s * 0.4,
-    -s * 0.07,
-    -s * 0.52,
-    -s * 0.02 + sway * 0.4,
-  )
-  context.lineTo(-s * 0.78, -s * 0.24 + sway)
-  context.lineTo(-s * 0.68, sway * 0.6)
-  context.lineTo(-s * 0.76, s * 0.18 + sway)
-  context.lineTo(-s * 0.52, s * 0.04 + sway * 0.4)
-  context.quadraticCurveTo(-s * 0.2, s * 0.12, 0.05 * s, s * 0.1)
-  context.lineTo(-s * 0.08, s * 0.26)
-  context.lineTo(s * 0.14, s * 0.1)
-  context.quadraticCurveTo(s * 0.45, s * 0.1, s * 0.62, 0)
-  context.closePath()
-  context.fill()
-  context.restore()
-}
-const clamp = (value: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, value))
-const rgba = (color: RGB, alpha = 1) =>
-  `rgba(${color[0]},${color[1]},${color[2]},${alpha})`
+const SAND: RGB = [150, 138, 104]
 
 function colorAt(progress: number): RGB {
   const clampedProgress = clamp(progress, 0, 1)
@@ -177,10 +198,6 @@ export default function DeepSeaBackground({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const baseDepthRef = useRef(baseDepth)
   const pausedRef = useRef(paused)
-  const fish3dReadyRef = useRef(false)
-  const onFish3dReady = useCallback((ready: boolean) => {
-    fish3dReadyRef.current = ready
-  }, [])
 
   useEffect(() => {
     baseDepthRef.current = baseDepth
@@ -196,12 +213,7 @@ export default function DeepSeaBackground({
 
     if (!canvas || !context) return
 
-    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
-    let reducedMotion = motionPreference.matches
-    const updateReducedMotion = (event: MediaQueryListEvent) => {
-      reducedMotion = event.matches
-    }
-    motionPreference.addEventListener('change', updateReducedMotion)
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
     const hasFinePointer = matchMedia(
       '(hover: hover) and (pointer: fine)',
     ).matches
@@ -218,9 +230,13 @@ export default function DeepSeaBackground({
     let particles: Particle[] = []
     let schools: FishSchool[] = []
     let shark: Shark | null = null
+    let crabs: Crab[] = []
+    let octopus: Octopus | null = null
     let lastTime = performance.now()
     let depth = -1
     let drawnOnce = false
+    // 0..1: how far the seabed has risen at the foot of the page
+    let seabed = 0
 
     const measure = () => {
       maxScroll = Math.max(
@@ -249,10 +265,17 @@ export default function DeepSeaBackground({
             ? Math.floor(Math.random() * PLANKTON.length)
             : -1,
       }))
-      schools = Array.from({ length: width < 700 ? 3 : 5 }, () =>
-        makeSchool(width, height, false),
+      const plan = width < 700 ? ZONE_PLAN.narrow : ZONE_PLAN.wide
+      schools = plan.flatMap((count, zone) =>
+        Array.from({ length: count }, () =>
+          makeSchool(width, height, false, zone),
+        ),
       )
-      shark = makeShark(width, height)
+      shark = makeShark(width, height, 1.5)
+      crabs = Array.from({ length: width < 700 ? 1 : 2 }, () =>
+        makeCrab(width),
+      )
+      octopus = makeOctopus(width)
       measure()
     }
 
@@ -334,51 +357,107 @@ export default function DeepSeaBackground({
 
       const motion = reducedMotion ? 0 : 1
 
-      // Sura glides through the twilight zone, a dark shape against the water
-      const sharkAlpha =
-        clamp((progress - 0.18) * 5, 0, 1) * clamp((0.9 - progress) * 5, 0, 1)
-      if (shark) {
-        shark.x += shark.dir * shark.speed * dt * motion
-        shark.y -= velocity * 0.15 * motion
+      // Fish by depth: each school shows only around its own zone
+      const water = colorAt(progress)
+      const shares = ZONES.map((zone) => zoneShare(zone, progress))
+      // Deeper water is darker: a rim of light keeps the big fish visible
+      const rim = clamp((progress - 0.3) * 1.2, 0, 0.6)
+      for (let index = 0; index < schools.length; index += 1) {
+        const school = schools[index]
+        school.x += school.dir * school.speed * dt * motion
+        school.y -= velocity * 0.35
+        if (school.y < -80) school.y += height + 160
+        if (school.y > height + 80) school.y -= height + 160
+        const margin = school.size * 4 + 160
         if (
-          (shark.dir === 1 && shark.x > width + shark.size * 2) ||
-          (shark.dir === -1 && shark.x < -shark.size * 2)
+          (school.dir === 1 && school.x > width + margin) ||
+          (school.dir === -1 && school.x < -margin)
         ) {
-          shark = makeShark(width, height)
+          schools[index] = makeSchool(width, height, true, school.zone)
+          continue
         }
-        if (sharkAlpha > 0) {
-          context.fillStyle = `rgba(2, 10, 26, ${0.42 * sharkAlpha})`
-          drawShark(context, shark, time)
+        const share = shares[school.zone]
+        if (share <= 0.01) continue
+        // Deeper zones: the water is already dark, so fade less into it
+        const haze = (0.12 + school.depth * 0.55) * (school.zone === 0 ? 0.6 : 0.45)
+        const alpha = share * (0.95 - school.depth * 0.4)
+        // Big fish beat their tails slower
+        const beat =
+          (2.4 + school.speed / 14) * Math.PI * 2 * Math.pow(10 / school.size, 0.45)
+        const sway = Math.min(2, school.size / 10)
+        for (const member of school.members) {
+          const t = member.t
+          // Each fish keeps its own little rhythm inside the school
+          const wander = time * 0.35 * member.pace + t
+          const bobSpeed = 1.3 * member.pace / sway
+          const bob = Math.sin(time * bobSpeed + t) * 5 * sway * motion
+          const climb = Math.cos(time * bobSpeed + t) * 5 * sway * bobSpeed
+          const glint = Math.pow(Math.max(0, Math.sin(time * 0.8 + t * 1.7)), 14)
+          const fx = school.x + member.dx + Math.sin(wander) * 14 * motion
+          const fy =
+            school.y + member.dy + bob + Math.cos(wander * 0.8) * 6 * motion
+          // Nose up while rising, down while sinking
+          const fishPitch = motion
+            ? Math.atan2(climb, school.speed + 10) * 0.9
+            : 0
+          if (school.species.kind === 'angler') {
+            drawAngler(
+              context,
+              fx,
+              fy,
+              school.size,
+              school.dir,
+              fishPitch * 0.5,
+              time * motion,
+              t,
+              alpha,
+            )
+            continue
+          }
+          drawFish(
+            context,
+            fx,
+            fy,
+            school.size * (0.9 + (member.pace - 0.85) * 0.6),
+            school.dir,
+            fishPitch,
+            time * beat * member.pace * motion + t,
+            glint * motion,
+            school.species,
+            water,
+            haze,
+            alpha,
+            rim,
+          )
         }
       }
 
-      // Schools of small fish: silver near the surface, fading in the deep
-      if (!fish3dReadyRef.current) {
-        const fishAlpha = 0.55 * clamp(1 - progress * 0.9, 0.12, 1)
-        context.fillStyle = `rgba(210, 245, 255, ${fishAlpha})`
-        for (let index = 0; index < schools.length; index += 1) {
-          const school = schools[index]
-          school.x += school.dir * school.speed * dt * motion
-          school.y -= velocity * 0.35 * motion
-          if (school.y < -80) school.y += height + 160
-          if (school.y > height + 80) school.y -= height + 160
+      // Sura swims through every depth now and then, curious about the cursor
+      if (shark) {
+        if (shark.wait > 0) {
+          shark.wait -= dt
+        } else {
+          shark.x += shark.dir * shark.speed * dt * motion
+          shark.baseY -= velocity * 0.15
+          const near = hasFinePointer
+            ? clamp(1 - Math.abs(targetMouseX - shark.x) / (shark.size * 2.6), 0, 1)
+            : 0
+          const goalY =
+            shark.baseY + (targetMouseY - shark.baseY) * 0.3 * near * motion
+          const lastY = shark.y
+          shark.y += (goalY - shark.y) * (1 - Math.exp(-dt * 1.1))
+          const climb = dt > 0 ? (shark.y - lastY) / dt : 0
+          shark.pitch +=
+            (clamp(Math.atan2(climb, shark.speed) * 0.8, -0.3, 0.3) -
+              shark.pitch) *
+            (1 - Math.exp(-dt * 3))
           if (
-            (school.dir === 1 && school.x > width + 200) ||
-            (school.dir === -1 && school.x < -200)
+            (shark.dir === 1 && shark.x > width + shark.size) ||
+            (shark.dir === -1 && shark.x < -shark.size)
           ) {
-            schools[index] = makeSchool(width, height, true)
-            continue
-          }
-          for (const member of school.members) {
-            const bob = Math.sin(time * 1.4 + member.t) * 4 * motion
-            drawFish(
-              context,
-              school.x + member.dx,
-              school.y + member.dy + bob,
-              school.size,
-              school.dir,
-              Math.sin(time * 9 + member.t) * school.size * 0.2 * motion,
-            )
+            shark = makeShark(width, height, 6 + Math.random() * 10)
+          } else {
+            drawShark(context, shark, time * motion, water, 0.95, rim)
           }
         }
       }
@@ -457,10 +536,29 @@ export default function DeepSeaBackground({
         context.restore()
       }
 
-      // Seabed kelp rises into view near the end of the page (the footer)
-      const kelpRise = clamp((progress - 0.78) * 4.5, 0, 1)
+      // The footer is the seabed: kelp, sand and critters rise into view at
+      // the end of every page, and stay up on the deepest stretch of a long one
+      const nearBottom = clamp(1 - (maxScroll - scrollY) / (height * 0.55), 0, 1)
+      seabed += (nearBottom - seabed) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 3))
+      const kelpRise = Math.max(clamp((progress - 0.78) * 4.5, 0, 1), seabed)
       if (kelpRise > 0) {
         const strands = width < 700 ? 9 : 16
+        // Sand rises with the kelp; the critters live on it
+        const floor = height - 16 + (1 - kelpRise) * 140
+        const sand = context.createLinearGradient(0, floor - 14, 0, height)
+        // Pale sand in the sunlit shallows, dim grey-brown in the deep
+        sand.addColorStop(0, rgba(mix(SAND, water, 0.55), 0.8 * kelpRise))
+        sand.addColorStop(1, rgba(mix(SAND, water, 0.85), 0.9 * kelpRise))
+        context.fillStyle = sand
+        context.beginPath()
+        context.moveTo(0, height)
+        for (let step = 0; step <= 24; step += 1) {
+          const sx = (step / 24) * width
+          context.lineTo(sx, floor + Math.sin(step * 1.7) * 5 - 6)
+        }
+        context.lineTo(width, height)
+        context.closePath()
+        context.fill()
         context.save()
         context.lineCap = 'round'
         for (let strand = 0; strand < strands; strand += 1) {
@@ -485,6 +583,59 @@ export default function DeepSeaBackground({
           context.stroke()
         }
         context.restore()
+
+        if (octopus) {
+          if (octopus.jet < 0) {
+            octopus.nextJet -= dt * motion
+            if (octopus.nextJet <= 0) {
+              octopus.jet = 0
+              octopus.drift = octopus.x > width / 2 ? -1 : 1
+            }
+          } else {
+            octopus.jet += (dt * motion) / 4.5
+            octopus.x +=
+              octopus.drift *
+              octopus.size *
+              dt *
+              motion *
+              (octopus.jet < 0.22 ? 1.6 : 0.4)
+            if (octopus.jet >= 1) {
+              octopus.jet = -1
+              octopus.nextJet = 9 + Math.random() * 9
+            }
+          }
+          octopus.x = clamp(octopus.x, octopus.size * 1.5, width - octopus.size * 1.5)
+          // Flushes warm orange when the light comes close, like real skin
+          const near = hasFinePointer
+            ? clamp(
+                1 -
+                  Math.hypot(targetMouseX - octopus.x, targetMouseY - floor) /
+                    (octopus.size * 5),
+                0,
+                1,
+              )
+            : 0.3 + Math.sin(time * 0.4) * 0.3
+          octopus.tint += (near - octopus.tint) * (1 - Math.exp(-dt * 3))
+          drawOctopus(context, octopus, floor, time * motion, kelpRise)
+        }
+
+        for (const crab of crabs) {
+          crab.timer -= dt * motion
+          if (crab.timer <= 0) {
+            crab.moving = !crab.moving
+            crab.timer = crab.moving
+              ? 1.5 + Math.random() * 3
+              : 1 + Math.random() * 2.5
+            if (crab.moving && Math.random() < 0.4) crab.dir = crab.dir === 1 ? -1 : 1
+          }
+          if (crab.moving) {
+            crab.x += crab.dir * crab.size * 1.4 * dt * motion
+            crab.walk += dt * motion * 9
+            if (crab.x < crab.size * 1.5) crab.dir = 1
+            if (crab.x > width - crab.size * 1.5) crab.dir = -1
+          }
+          drawCrab(context, crab.x, floor, crab, time * motion, kelpRise)
+        }
       }
 
       if (beam && hasFinePointer) {
@@ -505,6 +656,34 @@ export default function DeepSeaBackground({
         context.fillStyle = spotlight
         context.fillRect(0, 0, width, height)
       }
+
+      // Lights of the deep, on top of the darkness
+      if (glows.length) {
+        context.save()
+        context.globalCompositeOperation = 'lighter'
+        for (const glow of glows) {
+          const halo = context.createRadialGradient(
+            glow.x,
+            glow.y,
+            0,
+            glow.x,
+            glow.y,
+            glow.r,
+          )
+          halo.addColorStop(0, rgba(glow.color, glow.a))
+          halo.addColorStop(0.35, rgba(glow.color, glow.a * 0.45))
+          halo.addColorStop(1, rgba(glow.color, 0))
+          context.fillStyle = halo
+          context.fillRect(
+            glow.x - glow.r,
+            glow.y - glow.r,
+            glow.r * 2,
+            glow.r * 2,
+          )
+        }
+        context.restore()
+        glows.length = 0
+      }
     }
 
     resize()
@@ -519,22 +698,14 @@ export default function DeepSeaBackground({
       resizeObserver.disconnect()
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onPointerMove)
-      motionPreference.removeEventListener('change', updateReducedMotion)
     }
   }, [beam])
 
   return (
-    <>
-      <canvas
-        aria-hidden="true"
-        className="deep-sea-background"
-        ref={canvasRef}
-      />
-      <AmbientFish
-        baseDepth={baseDepth}
-        onReady={onFish3dReady}
-        paused={paused}
-      />
-    </>
+    <canvas
+      aria-hidden="true"
+      className="deep-sea-background"
+      ref={canvasRef}
+    />
   )
 }

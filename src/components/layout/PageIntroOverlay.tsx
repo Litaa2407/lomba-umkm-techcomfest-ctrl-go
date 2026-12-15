@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from 'react'
 import mascotImage from '../../assets/maskot-surocraft.webp'
+import { IntroSea } from './IntroSea'
 
 const ease = [0.2, 0.8, 0.2, 1] as const
 const TITLE = 'SuroCraft'.split('')
@@ -21,12 +22,6 @@ const BUBBLES = Array.from({ length: 22 }, (_, index) => ({
   duration: 5 + ((index * 7) % 6),
   delay: -((index * 5) % 9),
   drift: ((index % 5) - 2) * 14,
-}))
-
-const FISH = Array.from({ length: 7 }, (_, index) => ({
-  x: (index % 4) * 26 + (index > 3 ? 12 : 0),
-  y: (index * 17) % 46,
-  scale: 0.7 + ((index * 3) % 5) * 0.12,
 }))
 
 function useLoadProgress(
@@ -158,43 +153,7 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
             ))}
           </div>
 
-          {!prefersReducedMotion && (
-            <>
-              <motion.svg
-                animate={{ x: ['-30vw', '130vw'] }}
-                aria-hidden="true"
-                className="page-intro__shark"
-                transition={{ duration: 9, ease: 'linear', repeat: Infinity, delay: 0.4 }}
-                viewBox="0 0 200 80"
-              >
-                <path d="M196 40 C170 26 120 22 96 24 L104 2 L80 24 C56 26 40 32 28 38 L4 18 L12 40 L4 62 L28 44 C40 50 60 54 84 54 L76 72 L100 54 C130 56 170 52 196 40 Z" />
-              </motion.svg>
-
-              <motion.div
-                animate={{ x: ['110vw', '-40vw'] }}
-                aria-hidden="true"
-                className="page-intro__school"
-                transition={{ duration: 11, ease: 'linear', repeat: Infinity }}
-              >
-                {FISH.map((fish, index) => (
-                  <motion.svg
-                    animate={{ y: [0, -6, 0] }}
-                    key={index}
-                    style={{ left: fish.x, top: fish.y, scale: fish.scale }}
-                    transition={{
-                      duration: 1.6,
-                      repeat: Infinity,
-                      delay: index * 0.18,
-                      ease: 'easeInOut',
-                    }}
-                    viewBox="0 0 40 20"
-                  >
-                    <path d="M2 10 C10 2 24 2 30 10 C24 18 10 18 2 10 Z M30 10 L39 3 L37 10 L39 17 Z" />
-                  </motion.svg>
-                ))}
-              </motion.div>
-            </>
-          )}
+          <IntroSea paused={isLeaving} />
 
           <motion.div
             className="page-intro__content"

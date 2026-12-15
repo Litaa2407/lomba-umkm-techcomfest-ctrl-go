@@ -434,6 +434,18 @@ export function CatalogPage() {
             aria-pressed={categoryFilter === 'semua'}
             onClick={() => updateParams({ kategori: '' })}
           >
+            <span className="shop-cat__collage" aria-hidden="true">
+              {(['Batik', 'Anyaman', 'Keramik', 'Aksesori'] as const).map(
+                (category) => (
+                  <img
+                    key={category}
+                    src={categoryLook[category].image}
+                    alt=""
+                    loading="lazy"
+                  />
+                ),
+              )}
+            </span>
             <span className="shop-cat__name">Semua</span>
             <span className="shop-cat__count">{products.length} karya</span>
           </button>
