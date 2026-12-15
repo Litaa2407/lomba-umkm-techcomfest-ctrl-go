@@ -350,35 +350,6 @@ export function ProductDetailPage() {
           </ol>
         </section>
 
-        <section className="pd-section pd-process" aria-labelledby="pd-process-title">
-          <Reveal className="pd-section__head">
-            <p className="pd-eyebrow">
-              Proses umum kerajinan {product.category.toLocaleLowerCase('id-ID')}
-            </p>
-            <h2 id="pd-process-title">Kenapa karya tangan butuh waktu.</h2>
-            <p className="pd-lead">{process.intro}</p>
-          </Reveal>
-          <ol className="pd-process__track">
-            {process.steps.map((step, index) => (
-              <li key={step.title}>
-                <Reveal className="pd-process__step" delay={index * 0.08}>
-                  <span className="pd-process__dot" aria-hidden="true" />
-                  <h3>{step.title}</h3>
-                  <p>{step.description}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-          <Link
-            className="pd-link"
-            to={`/pengrajin/${artisan.id}`}
-              onClick={() => rememberMakerJump(artisan.id)}
-            viewTransition
-          >
-            Kenali {artisan.name} lebih dekat <span aria-hidden="true">→</span>
-          </Link>
-        </section>
-
         <section className="pd-section" aria-labelledby="pd-place-title">
           <Reveal className="pd-place">
             <div className="pd-place__info">
@@ -409,6 +380,35 @@ export function ProductDetailPage() {
               </div>
             )}
           </Reveal>
+        </section>
+
+        <section className="pd-section pd-process" aria-labelledby="pd-process-title">
+          <Reveal className="pd-section__head">
+            <p className="pd-eyebrow">
+              Proses umum kerajinan {product.category.toLocaleLowerCase('id-ID')}
+            </p>
+            <h2 id="pd-process-title">Kenapa karya tangan butuh waktu.</h2>
+            <p className="pd-lead">{process.intro}</p>
+          </Reveal>
+          <ol className="pd-process__track">
+            {process.steps.map((step, index) => (
+              <li key={step.title}>
+                <Reveal className="pd-process__step" delay={index * 0.08}>
+                  <span className="pd-process__dot" aria-hidden="true" />
+                  <h3>{step.title}</h3>
+                  <p>{step.description}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+          <Link
+            className="pd-link"
+            to={`/pengrajin/${artisan.id}`}
+              onClick={() => rememberMakerJump(artisan.id)}
+            viewTransition
+          >
+            Kenali {artisan.name} lebih dekat <span aria-hidden="true">→</span>
+          </Link>
         </section>
 
         {fromSameArtisan.length > 0 && (

@@ -1,9 +1,12 @@
 import {
+  AnimatePresence,
   motion,
+  useInView,
   useReducedMotion,
 } from 'motion/react'
 import {
   useCallback,
+  useRef,
   useState,
   type CSSProperties,
 } from 'react'
@@ -22,13 +25,82 @@ import {
   type CraftCategory,
   type CraftProduct,
 } from '../../data/products'
+import { useRotatingPicks } from '../catalog/useRotatingPicks'
 import { Container } from '../ui/Container'
 import { Reveal } from '../ui/Reveal'
 import { useIntroDone } from '../layout/introState'
-import { mascotMessages } from '../mascot/MascotGuideContext'
 import { TypewriterHeadline } from './TypewriterHeadline'
 
 const heroEase = [0.2, 0.8, 0.2, 1] as const
+
+// The three polaroids beside the hero: the frames stay, and one at a time
+// their photo and caption cross-fade to another work from the catalog
+function HeroStack({ introDone }: { introDone: boolean }) {
+  const prefersReducedMotion = useReducedMotion() ?? false
+  const stackRef = useRef<HTMLDivElement>(null)
+  const inView = useInView(stackRef)
+  const [isHeld, setIsHeld] = useState(false)
+  const picks = useRotatingPicks(heroProducts, {
+    paused: prefersReducedMotion || !introDone || !inView || isHeld,
+  })
+
+  return (
+    <div
+      className="hm-hero__stack"
+      aria-label="Contoh karya"
+      ref={stackRef}
+      onPointerEnter={() => setIsHeld(true)}
+      onPointerLeave={() => setIsHeld(false)}
+      onFocus={() => setIsHeld(true)}
+      onBlur={() => setIsHeld(false)}
+    >
+      {picks.map((product, index) => (
+        <motion.div
+          key={index}
+          className="hm-polaroid"
+          style={{ '--i': index } as CSSProperties}
+          initial={
+            prefersReducedMotion ? false : { opacity: 0, y: 60, rotate: 0 }
+          }
+          animate={introDone ? { opacity: 1, y: 0 } : undefined}
+          transition={{
+            type: 'spring',
+            stiffness: 90,
+            damping: 16,
+            delay: prefersReducedMotion ? 0 : 0.5 + index * 0.15,
+          }}
+        >
+          <Link to={`/kerajinan/${product.id}`} viewTransition>
+            <span className="pick-swap">
+              <AnimatePresence initial={false}>
+                <motion.span
+                  key={product.id}
+                  className="pick-swap__face"
+                  initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }}
+                  transition={{ duration: 0.8, ease: heroEase }}
+                >
+                  <img
+                    src={product.images[0].src}
+                    alt={product.images[0].alt}
+                  />
+                  <span className="hm-polaroid__caption">
+                    <strong>{product.name}</strong>
+                    <span>
+                      {product.artisan.neighborhood} ·{' '}
+                      {formatRupiah(product.price)}
+                    </span>
+                  </span>
+                </motion.span>
+              </AnimatePresence>
+            </span>
+          </Link>
+        </motion.div>
+      ))}
+    </div>
+  )
+}
 
 const categoryLook: Record<
   CraftCategory,
@@ -108,7 +180,7 @@ export function HeroSection() {
     <section
       className="home-hero hm-hero"
       aria-labelledby="home-hero-title"
-      data-mascot-message={mascotMessages.welcome}
+      data-mascot-topic="welcome"
     >
       <motion.img
         className="home-hero__image"
@@ -167,35 +239,7 @@ export function HeroSection() {
           </motion.dl>
         </div>
 
-        <div className="hm-hero__stack" aria-label="Contoh karya">
-          {heroProducts.map((product, index) => (
-            <motion.div
-              key={product.id}
-              className="hm-polaroid"
-              style={{ '--i': index } as CSSProperties}
-              initial={
-                prefersReducedMotion ? false : { opacity: 0, y: 60, rotate: 0 }
-              }
-              animate={introDone ? { opacity: 1, y: 0 } : undefined}
-              transition={{
-                type: 'spring',
-                stiffness: 90,
-                damping: 16,
-                delay: prefersReducedMotion ? 0 : 0.5 + index * 0.15,
-              }}
-            >
-              <Link to={`/kerajinan/${product.id}`} viewTransition>
-                <img src={product.images[0].src} alt={product.images[0].alt} />
-                <span className="hm-polaroid__caption">
-                  <strong>{product.name}</strong>
-                  <span>
-                    {product.artisan.neighborhood} · {formatRupiah(product.price)}
-                  </span>
-                </span>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
+        <HeroStack introDone={introDone} />
       </Container>
 
       <CategoryMarquee />
@@ -253,7 +297,7 @@ export function CategoriesSection() {
   return (
     <section
       className="hm-section"
-      data-mascot-message={mascotMessages.categories}
+      data-mascot-topic="categories"
     >
       <Container>
         <Reveal className="hm-head hm-head--row">
@@ -310,7 +354,7 @@ export function FeaturedSection() {
   return (
     <section
       className="hm-section hm-case-section"
-      data-mascot-message={mascotMessages.explore}
+      data-mascot-topic="explore"
     >
       <Container>
         <Reveal className="hm-head hm-head--row">
@@ -426,7 +470,7 @@ const whySteps = [
 
 export function WhySection() {
   return (
-    <section className="hm-section" data-mascot-message={mascotMessages.problem}>
+    <section className="hm-section" data-mascot-topic="problem">
       <Container>
         <div className="hm-why">
           <Reveal className="hm-why__intro">
@@ -468,7 +512,7 @@ export function ClosingCtaSection() {
   return (
     <section
       className="hm-section"
-      data-mascot-message={mascotMessages.closing}
+      data-mascot-topic="closing"
       // The CTA cards run to the right edge, under the mascot's bubble
       data-mascot-quiet
     >

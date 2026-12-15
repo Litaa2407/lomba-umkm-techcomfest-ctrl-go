@@ -2,7 +2,6 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import kotaLama from '../assets/Kota Lama Surabaya.jpg'
 import mascot from '../assets/maskot-surocraft.webp'
-import { mascotMessages } from '../components/mascot/MascotGuideContext'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
 import { artisans, craftCategories, products } from '../data/products'
@@ -190,7 +189,7 @@ export function AboutPage() {
       <section id="tentang-awal" className="about-hero">
         <Container>
           <div className="about-hero__inner">
-            <Reveal data-mascot-message={mascotMessages.welcome}>
+            <Reveal data-mascot-topic="aboutHero">
               <ChapterTag depth={0}>Tentang SuroCraft</ChapterTag>
               <h1 className="about-hero__title">
                 Etalase karya tangan Surabaya,{' '}
@@ -256,7 +255,7 @@ export function AboutPage() {
                 loading="lazy"
               />
             </Reveal>
-            <Reveal delay={0.1} data-mascot-message={mascotMessages.story}>
+            <Reveal delay={0.1} data-mascot-topic="aboutName">
               <ChapterTag depth={8}>Asal nama</ChapterTag>
               <h2 className="about-title">
                 <span className="about-name__word">Suro</span>
@@ -286,7 +285,7 @@ export function AboutPage() {
         <Container>
           <Reveal
             className="about-section__head"
-            data-mascot-message={mascotMessages.problem}
+            data-mascot-topic="aboutProblem"
           >
             <ChapterTag depth={18}>Kenapa SuroCraft ada</ChapterTag>
             <h2 className="about-title">
@@ -315,7 +314,7 @@ export function AboutPage() {
         <Container>
           <Reveal
             className="about-section__head"
-            data-mascot-message={mascotMessages.explore}
+            data-mascot-topic="aboutSteps"
           >
             <ChapterTag depth={30}>Cara kerja</ChapterTag>
             <h2 className="about-title">Tiga langkah, langsung ke pembuatnya.</h2>
@@ -343,7 +342,7 @@ export function AboutPage() {
       <section id="tentang-beda" className="about-section">
         <Container>
           <div className="about-diff">
-            <Reveal className="about-diff__intro">
+            <Reveal className="about-diff__intro" data-mascot-topic="aboutDiff">
               <ChapterTag depth={44}>Yang membuat beda</ChapterTag>
               <h2 className="about-title">
                 Bukan marketplace. Sebuah peta karya tangan.
@@ -377,7 +376,7 @@ export function AboutPage() {
         <Container>
           <Reveal
             className="about-card about-impact"
-            data-mascot-message={mascotMessages.impact}
+            data-mascot-topic="aboutImpact"
           >
             <div className="about-impact__badge" aria-hidden="true">
               <span>SDG</span>
@@ -401,7 +400,7 @@ export function AboutPage() {
 
       <section id="tentang-arah" className="about-section">
         <Container>
-          <Reveal className="about-section__head">
+          <Reveal className="about-section__head" data-mascot-topic="aboutFuture">
             <ChapterTag depth={78}>Arah ke depan</ChapterTag>
             <h2 className="about-title">Masih menyelam lebih dalam.</h2>
             <p className="about-text">
@@ -437,7 +436,7 @@ export function AboutPage() {
         <Container>
           <Reveal
             className="about-section__head"
-            data-mascot-message={mascotMessages.closing}
+            data-mascot-topic="aboutClosing"
           >
             <ChapterTag depth={100}>Sampai di dasar laut</ChapterTag>
             <h2 className="about-title">Mau ikut menyelam?</h2>

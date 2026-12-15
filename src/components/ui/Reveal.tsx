@@ -1,5 +1,6 @@
 import { motion, useInView, useReducedMotion } from 'motion/react'
 import { useRef, type ReactNode } from 'react'
+import type { MascotTopic } from '../mascot/MascotGuideContext'
 import { useIntroDone } from '../layout/introState'
 
 type RevealProps = {
@@ -8,7 +9,7 @@ type RevealProps = {
   delay?: number
   y?: number
   scale?: number
-  'data-mascot-message'?: string
+  'data-mascot-topic'?: MascotTopic
 }
 
 export function Reveal({
@@ -17,7 +18,7 @@ export function Reveal({
   delay = 0,
   y = 20,
   scale = 1,
-  'data-mascot-message': mascotMessage,
+  'data-mascot-topic': mascotTopic,
 }: RevealProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
   const introDone = useIntroDone()
@@ -34,7 +35,7 @@ export function Reveal({
     <motion.div
       ref={ref}
       className={className}
-      data-mascot-message={mascotMessage}
+      data-mascot-topic={mascotTopic}
       initial={
         prefersReducedMotion ? false : { opacity: 0, y, scale }
       }

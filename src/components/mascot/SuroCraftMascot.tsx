@@ -9,7 +9,7 @@ import { MascotSpeechBubble } from './MascotSpeechBubble'
 export function SuroCraftMascot() {
   const imageRef = useRef<HTMLImageElement>(null)
   const prefersReducedMotion = useReducedMotion() ?? false
-  const { message, isOpen, closeMessage } = useMascotGuideState()
+  const { message, isOpen, closeMessage, chat } = useMascotGuideState()
   const { pathname } = useLocation()
   // Over areas marked data-mascot-quiet (closing section, footer) the
   // mascot stays, but keeps its bubble shut so it covers no text there
@@ -53,9 +53,11 @@ export function SuroCraftMascot() {
         message={message}
         onClose={closeMessage}
       />
-      <div
-        aria-hidden="true"
+      <button
+        aria-label="Ajak maskot ngobrol"
         className="surocraft-mascot__trigger"
+        onClick={chat}
+        type="button"
       >
         <motion.div
           animate={
@@ -79,7 +81,7 @@ export function SuroCraftMascot() {
           />
           <MascotEyes imageRef={imageRef} />
         </motion.div>
-      </div>
+      </button>
     </div>
   )
 }

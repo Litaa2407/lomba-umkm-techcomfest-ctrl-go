@@ -10,7 +10,7 @@ import {
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import DeepSeaBackground from '../DeepSeaBackground'
 import { MascotGuideProvider } from '../mascot/MascotGuideProvider'
-import { mascotMessages } from '../mascot/MascotGuideContext'
+import type { MascotTopic } from '../mascot/MascotGuideContext'
 import { Footer } from './Footer'
 import { Navbar } from './Navbar'
 import { IntroDoneContext } from './introState'
@@ -45,10 +45,19 @@ export function Layout() {
   const [introDone, setIntroDone] = useState(false)
   const finishIntro = useCallback(() => setIntroDone(true), [])
   const isMascotPage =
-    location.pathname === '/' || location.pathname.startsWith('/pengrajin')
-  const initialMascotMessage = location.pathname.startsWith('/pengrajin')
-    ? mascotMessages.makers
-    : mascotMessages.welcome
+    location.pathname === '/' ||
+    location.pathname === '/kerajinan' ||
+    location.pathname === '/tentang' ||
+    location.pathname.startsWith('/pengrajin')
+  const initialMascotTopic: MascotTopic = location.pathname.startsWith(
+    '/pengrajin',
+  )
+    ? 'makers'
+    : location.pathname === '/kerajinan'
+      ? 'catalogHero'
+      : location.pathname === '/tentang'
+        ? 'aboutHero'
+        : 'welcome'
 
   useEffect(() => {
     if (prefersReducedMotion) return
@@ -103,9 +112,9 @@ export function Layout() {
         <main id="konten-utama">
           <MascotGuideProvider
             enabled={isMascotPage && introDone}
-            initialMessage={initialMascotMessage}
+            initialTopic={initialMascotTopic}
             initialOpen={location.pathname === '/'}
-            key={initialMascotMessage}
+            key={location.pathname}
           >
             <motion.div
               key={location.pathname}

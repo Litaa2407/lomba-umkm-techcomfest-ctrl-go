@@ -29,6 +29,30 @@ function textOf(product: CraftProduct) {
   return text
 }
 
+// Words people add around a category name that do not narrow it down
+const CATEGORY_FILLERS = new Set(['kerajinan', 'produk', 'karya'])
+
+/**
+ * The category a query names, if that is all it says: "kayu" or
+ * "kerajinan kayu" mean the Kayu category, not every product that
+ * mentions wood somewhere (a clay frame with a wooden border).
+ */
+export function categoryOfQuery<Category extends string>(
+  tokens: string[],
+  categories: readonly Category[],
+) {
+  const words = tokens.filter((token) => !CATEGORY_FILLERS.has(token))
+  if (words.length !== 1) return null
+  const [word] = words
+  return (
+    categories.find((category) => {
+      const name = lowercase(category)
+      // "aksesoris" is as common as "aksesori"
+      return word === name || word === `${name}s`
+    }) ?? null
+  )
+}
+
 /** Every word of the query must appear somewhere in the product. */
 export function matchesTokens(product: CraftProduct, tokens: string[]) {
   const text = textOf(product)

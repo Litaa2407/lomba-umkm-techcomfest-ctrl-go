@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useReducedMotion,
+} from 'motion/react'
 import { Link, useSearchParams } from 'react-router-dom'
 import accessoryImage from '../assets/handmade-accecoris.jpg'
 import weavingImage from '../assets/handmade-anyaman.jpg'
@@ -7,13 +12,15 @@ import batikImage from '../assets/handmade-batik.jpg'
 import woodImage from '../assets/handmade-kayu.jpg'
 import ceramicImage from '../assets/handmade-keramik.jpg'
 import {
+  categoryOfQuery,
   correctQuery,
   countMatchedTokens,
   matchesTokens,
   searchTokens,
 } from '../components/catalog/catalogSearch'
 import { ProductCard } from '../components/catalog/ProductCard'
-import { mascotMessages } from '../components/mascot/MascotGuideContext'
+import { useRotatingPicks } from '../components/catalog/useRotatingPicks'
+import { useMascotGuideActions } from '../components/mascot/MascotGuideContext'
 import { scrollToY } from '../components/layout/smoothScroll'
 import { Container } from '../components/ui/Container'
 import { Dropdown, type DropdownOption } from '../components/ui/Dropdown'
@@ -32,6 +39,15 @@ const categoryLook: Record<CraftCategory, { image: string; tint: string }> = {
   Keramik: { image: ceramicImage, tint: '#6fa8ec' },
   Kayu: { image: woodImage, tint: '#c08552' },
   Aksesori: { image: accessoryImage, tint: '#c79ae8' },
+}
+
+// What the mascot says when a category is picked
+const categoryRemarks: Record<CraftCategory, string> = {
+  Batik: 'Batik! Lihat motif dan warna buatan tangan pengrajinnya.',
+  Anyaman: 'Anyaman! Dibuat helai demi helai, sabar banget.',
+  Keramik: 'Keramik! Dibentuk dari tanah liat dengan tangan.',
+  Kayu: 'Kayu! Dipahat dan dihaluskan satu per satu.',
+  Aksesori: 'Aksesori! Cocok buat hadiah kecil yang punya cerita.',
 }
 
 const neighborhoods = [
@@ -90,6 +106,83 @@ const featured = featuredIds
   .filter((product): product is CraftProduct => product !== undefined)
 
 const lowercase = (value: string) => value.toLocaleLowerCase('id-ID')
+
+const pickEase = [0.2, 0.8, 0.2, 1] as const
+
+// The fanned "Karya pilihan" cards: the cards stay put, and one at a time
+// their photo and details cross-fade to another work from the catalog
+function FeaturedPicks() {
+  const reduceMotion = useReducedMotion() ?? false
+  const handRef = useRef<HTMLDivElement>(null)
+  const inView = useInView(handRef)
+  const [isHeld, setIsHeld] = useState(false)
+  const picks = useRotatingPicks(featured, {
+    paused: reduceMotion || !inView || isHeld,
+  })
+
+  return (
+    <div
+      className="shop-hero__float"
+      aria-label="Karya pilihan"
+      ref={handRef}
+      onPointerEnter={() => setIsHeld(true)}
+      onPointerLeave={() => setIsHeld(false)}
+      onFocus={() => setIsHeld(true)}
+      onBlur={() => setIsHeld(false)}
+    >
+      <p className="shop-hero__float-label">
+        <span aria-hidden="true">✦</span> Karya pilihan
+      </p>
+      {picks.map((product, index) => (
+        <Link
+          key={index}
+          to={`/kerajinan/${product.id}`}
+          viewTransition
+          className="shop-pick"
+          style={
+            {
+              '--i': index,
+              '--tint': categoryLook[product.category].tint,
+            } as CSSProperties
+          }
+        >
+          <span className="pick-swap">
+            <AnimatePresence initial={false}>
+              <motion.span
+                key={product.id}
+                className="pick-swap__face shop-pick__face"
+                style={
+                  { '--tint': categoryLook[product.category].tint } as CSSProperties
+                }
+                initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }}
+                transition={{ duration: 0.8, ease: pickEase }}
+              >
+                <span className="shop-pick__photo">
+                  <img
+                    src={product.images[0].src}
+                    alt={product.images[0].alt}
+                    decoding="async"
+                  />
+                </span>
+                <span className="shop-pick__meta">
+                  <span className="shop-pick__category">
+                    {product.category}
+                  </span>
+                  <strong>{product.name}</strong>
+                  <span className="shop-pick__price">
+                    {formatRupiah(product.price)}
+                  </span>
+                </span>
+              </motion.span>
+            </AnimatePresence>
+          </span>
+        </Link>
+      ))}
+    </div>
+  )
+}
 
 function countBy(category: CraftCategory) {
   return products.filter((product) => product.category === category).length
@@ -166,17 +259,25 @@ export function CatalogPage() {
       return matchesCategory && matchesNeighborhood && matchesPrice
     })
 
-  // Search word by word; if nothing matches, try again with typos fixed
+  // Search word by word; if nothing matches, try again with typos fixed.
+  // A query that is just a category name filters by that category.
+  const matchesQuery = (product: CraftProduct, words: string[]) => {
+    const category = categoryOfQuery(words, craftCategories)
+    return category
+      ? product.category === category
+      : matchesTokens(product, words)
+  }
   const tokens = searchTokens(normalizedSearch)
+  const queryIsCategory = categoryOfQuery(tokens, craftCategories) !== null
   const exactMatches = baseProducts.filter((product) =>
-    matchesTokens(product, tokens),
+    matchesQuery(product, tokens),
   )
   const correctedTokens =
-    exactMatches.length === 0 && tokens.length > 0
+    exactMatches.length === 0 && tokens.length > 0 && !queryIsCategory
       ? correctQuery(tokens, products)
       : null
   const correctedMatches = correctedTokens
-    ? baseProducts.filter((product) => matchesTokens(product, correctedTokens))
+    ? baseProducts.filter((product) => matchesQuery(product, correctedTokens))
     : []
   const correctedQuery =
     correctedMatches.length > 0 ? correctedTokens?.join(' ') : undefined
@@ -184,7 +285,10 @@ export function CatalogPage() {
   // the ones matching the most words first
   const partialTokens = correctedTokens ?? tokens
   const partialMatches =
-    exactMatches.length === 0 && !correctedQuery && tokens.length > 1
+    exactMatches.length === 0 &&
+    !correctedQuery &&
+    !queryIsCategory &&
+    tokens.length > 1
       ? baseProducts
           .map((product) => ({
             product,
@@ -213,6 +317,35 @@ export function CatalogPage() {
   )
   const resultsRef = useRef<HTMLElement>(null)
   const scrollAfterPageChange = useRef(false)
+
+  // The mascot follows along: it comments on the category just picked,
+  // and offers help when a search comes back empty
+  const say = useMascotGuideActions()
+  const lastCategory = useRef(categoryFilter)
+  useEffect(() => {
+    if (lastCategory.current === categoryFilter) return
+    lastCategory.current = categoryFilter
+    const category = craftCategories.find(
+      (item) => lowercase(item) === categoryFilter,
+    )
+    say(
+      category
+        ? `${categoryRemarks[category]}\nAda ${countBy(category)} karya untukmu.`
+        : `Semua kategori tampil lagi: ${products.length} karya.`,
+    )
+  }, [categoryFilter, say])
+
+  const isEmpty = filteredProducts.length === 0
+  useEffect(() => {
+    if (!isEmpty) return
+    // Wait until the visitor stops typing
+    const timeoutId = window.setTimeout(
+      () =>
+        say('Belum ketemu nih. Coba kata lain atau longgarkan filternya ya.'),
+      1000,
+    )
+    return () => window.clearTimeout(timeoutId)
+  }, [isEmpty, normalizedSearch, say])
 
   // Remember what changed last, to pick the animation: a new page slides in
   // from the side it was asked for (also on Back/Forward), a new filter
@@ -336,7 +469,7 @@ export function CatalogPage() {
       <section className="shop-hero">
         <Container>
           <div className="shop-hero__grid">
-            <Reveal data-mascot-message={mascotMessages.explore}>
+            <Reveal data-mascot-topic="catalogHero">
               <p className="shop-hero__eyebrow">
                 <span className="shop-hero__pulse" aria-hidden="true" />
                 Katalog kerajinan Surabaya
@@ -401,33 +534,17 @@ export function CatalogPage() {
               </div>
             </Reveal>
 
-            <div className="shop-hero__float" aria-label="Karya pilihan">
-              {featured.map((product, index) => (
-                <Link
-                  key={product.id}
-                  to={`/kerajinan/${product.id}`}
-                  viewTransition
-                  className="shop-bubble"
-                  style={{ '--i': index } as CSSProperties}
-                >
-                  <img
-                    src={product.images[0].src}
-                    alt={product.images[0].alt}
-                    decoding="async"
-                  />
-                  <span className="shop-bubble__tag">
-                    <strong>{product.name}</strong>
-                    {formatRupiah(product.price)}
-                  </span>
-                </Link>
-              ))}
-            </div>
+            <FeaturedPicks />
           </div>
         </Container>
       </section>
 
       <Container>
-        <nav className="shop-cats" aria-label="Kategori kerajinan">
+        <nav
+          className="shop-cats"
+          aria-label="Kategori kerajinan"
+          data-mascot-topic="catalogCategories"
+        >
           <button
             type="button"
             className="shop-cat shop-cat--all"
@@ -538,6 +655,7 @@ export function CatalogPage() {
         <section
           className="shop-results"
           aria-label="Hasil katalog"
+          data-mascot-topic="catalogResults"
           ref={resultsRef}
         >
           {correctedQuery && (
@@ -709,7 +827,7 @@ export function CatalogPage() {
           )}
         </section>
 
-        <Reveal className="shop-cta" data-mascot-message={mascotMessages.makers}>
+        <Reveal className="shop-cta" data-mascot-topic="catalogCta">
           <div>
             <p className="shop-cta__eyebrow">Di balik setiap karya</p>
             <h2>Ada tangan dan cerita yang membuatnya.</h2>

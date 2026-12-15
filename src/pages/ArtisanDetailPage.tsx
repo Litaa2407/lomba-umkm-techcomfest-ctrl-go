@@ -10,7 +10,6 @@ import { Card } from '../components/ui/Card'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
 import { SectionHeading } from '../components/ui/SectionHeading'
-import { mascotMessages } from '../components/mascot/MascotGuideContext'
 import {
   artisanStories,
   clayCraftProcess,
@@ -101,7 +100,7 @@ export function ArtisanDetailPage() {
         {/* Above the fold: no reveal, the page transition already moves it */}
         <div
           className="artisan-detail__hero"
-          data-mascot-message={mascotMessages.artisanDetail}
+          data-mascot-topic="artisanDetail"
         >
           <img
             alt={`Logo ${artisan.name}`}
@@ -168,7 +167,7 @@ export function ArtisanDetailPage() {
           className="artisan-detail__products"
           id="artisan-products"
           aria-labelledby="artisan-products-title"
-          data-mascot-message={mascotMessages.artisanProducts}
+          data-mascot-topic="artisanProducts"
         >
           <SectionHeading
             eyebrow="Karya dari pengrajin ini"

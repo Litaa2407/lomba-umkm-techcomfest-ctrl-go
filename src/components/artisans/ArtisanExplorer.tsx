@@ -15,7 +15,6 @@ import {
   type CraftCategory,
 } from '../../data/products'
 import { Badge } from '../ui/Badge'
-import { mascotMessages } from '../mascot/MascotGuideContext'
 import { shopThemes } from './shopThemes'
 import type {
   ReefController,
@@ -278,7 +277,7 @@ export function ArtisanExplorer() {
 
       <header
         className="reef__head"
-        data-mascot-message={mascotMessages.artisanList}
+        data-mascot-topic="artisanList"
       >
         <p className="section-heading__eyebrow">Pasar bawah laut</p>
         <h1>Selami pasar pengrajin Surabaya.</h1>
