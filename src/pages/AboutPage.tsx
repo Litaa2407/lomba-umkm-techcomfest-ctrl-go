@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import kotaLama from '../assets/Kota Lama Surabaya.jpg'
 import mascot from '../assets/Maskot-SuroCraft.png'
@@ -214,6 +214,22 @@ export function AboutPage() {
                 ))}
               </dl>
             </Reveal>
+
+            <div className="about-sonar" aria-hidden="true">
+              <span className="about-sonar__ring" />
+              <span className="about-sonar__ring" />
+              <span className="about-sonar__ring" />
+              <img src={mascot} alt="" className="about-sonar__mascot" />
+              {craftCategories.map((category, index) => (
+                <span
+                  key={category}
+                  className="about-sonar__chip"
+                  style={{ '--i': index } as CSSProperties}
+                >
+                  {category}
+                </span>
+              ))}
+            </div>
 
             <a className="about-hero__dive" href="#tentang-nama">
               <span aria-hidden="true" className="about-hero__bubble" />

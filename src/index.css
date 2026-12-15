@@ -3352,7 +3352,7 @@ button {
 }
 
 .about-section {
-  padding-block: clamp(56px, 8vw, 104px);
+  padding-block: clamp(48px, 6.5vw, 88px);
   scroll-margin-top: 80px;
 }
 
@@ -3414,6 +3414,7 @@ button {
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
+  text-shadow: none;
 }
 
 .about-hero__lead {
@@ -3496,6 +3497,87 @@ button {
   0% { opacity: 0; transform: translate(-50%, 0); }
   30% { opacity: 1; }
   100% { opacity: 0; transform: translate(-50%, 20px); }
+}
+
+/* Hero sonar (desktop decoration) */
+.about-sonar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .about-hero__inner {
+    position: relative;
+  }
+
+  .about-sonar {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: grid;
+    width: 380px;
+    aspect-ratio: 1;
+    place-items: center;
+    transform: translateY(-58%);
+    pointer-events: none;
+  }
+
+  .about-sonar__ring {
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(159, 216, 245, 0.28);
+    border-radius: 50%;
+    animation: about-ping 6s ease-out infinite;
+  }
+
+  .about-sonar__ring:nth-child(2) {
+    animation-delay: 2s;
+  }
+
+  .about-sonar__ring:nth-child(3) {
+    animation-delay: 4s;
+  }
+
+  .about-sonar__mascot {
+    position: relative;
+    width: 58%;
+    filter: drop-shadow(0 20px 36px rgba(0, 10, 28, 0.5));
+    animation: about-bob 5s ease-in-out infinite;
+  }
+
+  .about-sonar__chip {
+    --angle: calc(var(--i) * 72deg - 90deg);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    padding: 7px 14px;
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    background: var(--glass-strong);
+    color: var(--color-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(200px)
+      rotate(calc(var(--angle) * -1));
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1240px) {
+  .about-sonar {
+    width: 300px;
+  }
+
+  .about-sonar__chip {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(160px)
+      rotate(calc(var(--angle) * -1));
+  }
+}
+
+@keyframes about-ping {
+  0% { opacity: 0; transform: scale(0.45); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.1); }
 }
 
 /* Name */
@@ -3977,7 +4059,9 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .about-hero__bubble::after,
-  .about-name__mascot {
+  .about-name__mascot,
+  .about-sonar__ring,
+  .about-sonar__mascot {
     animation: none;
   }
 }
