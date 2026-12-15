@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
+import AmbientFish from './AmbientFish'
 
 type RGB = [number, number, number]
 type Particle = {
@@ -176,6 +177,10 @@ export default function DeepSeaBackground({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const baseDepthRef = useRef(baseDepth)
   const pausedRef = useRef(paused)
+  const fish3dReadyRef = useRef(false)
+  const onFish3dReady = useCallback((ready: boolean) => {
+    fish3dReadyRef.current = ready
+  }, [])
 
   useEffect(() => {
     baseDepthRef.current = baseDepth
@@ -191,7 +196,12 @@ export default function DeepSeaBackground({
 
     if (!canvas || !context) return
 
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
+    let reducedMotion = motionPreference.matches
+    const updateReducedMotion = (event: MediaQueryListEvent) => {
+      reducedMotion = event.matches
+    }
+    motionPreference.addEventListener('change', updateReducedMotion)
     const hasFinePointer = matchMedia(
       '(hover: hover) and (pointer: fine)',
     ).matches
@@ -329,7 +339,7 @@ export default function DeepSeaBackground({
         clamp((progress - 0.18) * 5, 0, 1) * clamp((0.9 - progress) * 5, 0, 1)
       if (shark) {
         shark.x += shark.dir * shark.speed * dt * motion
-        shark.y -= velocity * 0.15
+        shark.y -= velocity * 0.15 * motion
         if (
           (shark.dir === 1 && shark.x > width + shark.size * 2) ||
           (shark.dir === -1 && shark.x < -shark.size * 2)
@@ -343,31 +353,33 @@ export default function DeepSeaBackground({
       }
 
       // Schools of small fish: silver near the surface, fading in the deep
-      const fishAlpha = 0.55 * clamp(1 - progress * 0.9, 0.12, 1)
-      context.fillStyle = `rgba(210, 245, 255, ${fishAlpha})`
-      for (let index = 0; index < schools.length; index += 1) {
-        const school = schools[index]
-        school.x += school.dir * school.speed * dt * motion
-        school.y -= velocity * 0.35
-        if (school.y < -80) school.y += height + 160
-        if (school.y > height + 80) school.y -= height + 160
-        if (
-          (school.dir === 1 && school.x > width + 200) ||
-          (school.dir === -1 && school.x < -200)
-        ) {
-          schools[index] = makeSchool(width, height, true)
-          continue
-        }
-        for (const member of school.members) {
-          const bob = Math.sin(time * 1.4 + member.t) * 4 * motion
-          drawFish(
-            context,
-            school.x + member.dx,
-            school.y + member.dy + bob,
-            school.size,
-            school.dir,
-            Math.sin(time * 9 + member.t) * school.size * 0.2 * motion,
-          )
+      if (!fish3dReadyRef.current) {
+        const fishAlpha = 0.55 * clamp(1 - progress * 0.9, 0.12, 1)
+        context.fillStyle = `rgba(210, 245, 255, ${fishAlpha})`
+        for (let index = 0; index < schools.length; index += 1) {
+          const school = schools[index]
+          school.x += school.dir * school.speed * dt * motion
+          school.y -= velocity * 0.35 * motion
+          if (school.y < -80) school.y += height + 160
+          if (school.y > height + 80) school.y -= height + 160
+          if (
+            (school.dir === 1 && school.x > width + 200) ||
+            (school.dir === -1 && school.x < -200)
+          ) {
+            schools[index] = makeSchool(width, height, true)
+            continue
+          }
+          for (const member of school.members) {
+            const bob = Math.sin(time * 1.4 + member.t) * 4 * motion
+            drawFish(
+              context,
+              school.x + member.dx,
+              school.y + member.dy + bob,
+              school.size,
+              school.dir,
+              Math.sin(time * 9 + member.t) * school.size * 0.2 * motion,
+            )
+          }
         }
       }
 
@@ -507,14 +519,22 @@ export default function DeepSeaBackground({
       resizeObserver.disconnect()
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onPointerMove)
+      motionPreference.removeEventListener('change', updateReducedMotion)
     }
   }, [beam])
 
   return (
-    <canvas
-      aria-hidden="true"
-      className="deep-sea-background"
-      ref={canvasRef}
-    />
+    <>
+      <canvas
+        aria-hidden="true"
+        className="deep-sea-background"
+        ref={canvasRef}
+      />
+      <AmbientFish
+        baseDepth={baseDepth}
+        onReady={onFish3dReady}
+        paused={paused}
+      />
+    </>
   )
 }

@@ -651,6 +651,7 @@ export function CatalogPage() {
                     className="shop-pager__step"
                     onClick={() => goToPage(currentPage - 1)}
                     disabled={currentPage === 1}
+                    aria-label="Halaman sebelumnya"
                   >
                     <span aria-hidden="true">←</span>
                     <span className="shop-pager__step-text">Sebelumnya</span>
@@ -685,6 +686,7 @@ export function CatalogPage() {
                     className="shop-pager__step"
                     onClick={() => goToPage(currentPage + 1)}
                     disabled={currentPage === totalPages}
+                    aria-label="Halaman berikutnya"
                   >
                     <span className="shop-pager__step-text">Berikutnya</span>
                     <span aria-hidden="true">→</span>
