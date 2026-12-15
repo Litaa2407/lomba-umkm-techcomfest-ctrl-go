@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, useParams, useViewTransitionState } from 'react-router-dom'
 import { ProductCard } from '../components/catalog/ProductCard'
 import {
@@ -18,6 +19,13 @@ import {
 } from '../data/artisanStories'
 import { artisans, formatRupiah, products } from '../data/products'
 
+function artisanMapEmbedUrl(gmapsUrl: string) {
+  const query = new URL(gmapsUrl).searchParams.get('query')
+  return query
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=16&ie=UTF8&iwloc=&output=embed&hl=id`
+    : ''
+}
+
 export function ArtisanDetailPage() {
   const { id } = useParams()
   const artisan = artisans.find((item) => item.id === id)
@@ -26,6 +34,16 @@ export function ArtisanDetailPage() {
   // covers both directions of a transition to or from a product page.
   const involvesProductPage = useViewTransitionState('/kerajinan/:productId')
   const morphsLogo = involvesProductPage && Boolean(id && isMakerJump(id))
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      document
+        .getElementById('artisan-products')
+        ?.scrollIntoView({ behavior: 'auto', block: 'start' })
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [id])
 
   if (!artisan) {
     return (
@@ -42,6 +60,7 @@ export function ArtisanDetailPage() {
   const artisanProducts = products.filter(
     (product) => product.artisan.id === artisan.id,
   )
+  const mapEmbedUrl = artisanMapEmbedUrl(artisan.gmaps_url)
   const story = artisanStories[artisan.id] ?? {}
   const hasArtisanStory = Boolean(
     story.paragraphs?.length ||
@@ -136,34 +155,6 @@ export function ArtisanDetailPage() {
           )}
         </div>
 
-        <p className="artisan-detail__disclaimer" role="note">
-          Alamat dan jam mengikuti daftar yang diberikan. Cerita dan nama karya
-          bersifat ilustrasi; pastikan harga dan ketersediaan sebelum berkunjung.
-          {!hasArtisanStory &&
-            ' Cerita khusus dari pengrajin belum tersedia.'}
-        </p>
-
-        <div className="artisan-detail__info-grid">
-          <div className="card artisan-detail__info-card">
-            <p className="section-heading__eyebrow">Alamat</p>
-            <address>{artisan.address}</address>
-            {artisan.gmaps_url && (
-              <a
-                className="button button--primary button--md artisan-detail__maps-link"
-                href={artisan.gmaps_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Lihat di Google Maps
-              </a>
-            )}
-          </div>
-          <div className="card artisan-detail__info-card">
-            <p className="section-heading__eyebrow">Jam operasional</p>
-            <p>{artisan.operatingHours}</p>
-          </div>
-        </div>
-
         <section
           className="artisan-detail__products"
           id="artisan-products"
@@ -200,6 +191,43 @@ export function ArtisanDetailPage() {
             </Card>
           )}
         </section>
+
+        <p className="artisan-detail__disclaimer" role="note">
+          Alamat dan jam mengikuti daftar yang diberikan. Cerita dan nama karya
+          bersifat ilustrasi; pastikan harga dan ketersediaan sebelum berkunjung.
+          {!hasArtisanStory &&
+            ' Cerita khusus dari pengrajin belum tersedia.'}
+        </p>
+
+        <div className="artisan-detail__info-grid">
+          <div className="card artisan-detail__info-card">
+            <p className="section-heading__eyebrow">Alamat</p>
+            <address>{artisan.address}</address>
+            {artisan.gmaps_url && (
+              <a
+                className="button button--primary button--md artisan-detail__maps-link"
+                href={artisan.gmaps_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Lihat di Google Maps
+              </a>
+            )}
+            {mapEmbedUrl && (
+              <iframe
+                className="artisan-detail__map"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                src={mapEmbedUrl}
+                title={`Peta lokasi ${artisan.name}`}
+              />
+            )}
+          </div>
+          <div className="card artisan-detail__info-card">
+            <p className="section-heading__eyebrow">Jam operasional</p>
+            <p>{artisan.operatingHours}</p>
+          </div>
+        </div>
 
         <section
           className="artisan-story"

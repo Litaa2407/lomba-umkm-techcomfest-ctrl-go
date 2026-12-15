@@ -1596,6 +1596,16 @@ button {
   text-decoration: none;
 }
 
+.artisan-detail__map {
+  display: block;
+  width: 100%;
+  height: 220px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--glass-blue);
+}
+
 .artisan-detail__disclaimer {
   margin: 12px 0 24px;
   padding: 12px 16px;
@@ -3508,43 +3518,6 @@ button {
   font-size: 0.86rem;
 }
 
-.about-hero__dive {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  justify-self: start;
-  color: var(--color-sea-light);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.about-hero__bubble {
-  position: relative;
-  width: 30px;
-  height: 46px;
-  border: 2px solid rgba(159, 216, 245, 0.6);
-  border-radius: 999px;
-}
-
-.about-hero__bubble::after {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-glow);
-  content: '';
-  transform: translateX(-50%);
-  animation: about-sink 1.8s ease-in-out infinite;
-}
-
-@keyframes about-sink {
-  0% { opacity: 0; transform: translate(-50%, 0); }
-  30% { opacity: 1; }
-  100% { opacity: 0; transform: translate(-50%, 20px); }
-}
-
 /* Hero sonar (desktop decoration) */
 .about-sonar {
   display: none;
@@ -4104,7 +4077,6 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .about-hero__bubble::after,
   .about-name__mascot,
   .about-sonar__ring,
   .about-sonar__mascot {
@@ -4312,19 +4284,148 @@ button {
 }
 
 @media (max-width: 560px) {
+  .navbar {
+    min-height: 64px;
+  }
+
+  .brand {
+    width: 118px;
+    height: 42px;
+  }
+
+  .navbar__menu-toggle {
+    width: 38px;
+    height: 38px;
+  }
+
   .artisans-card {
     min-height: 0;
     padding: 20px;
   }
 
   .artisan-detail__hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
     justify-items: start;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border-radius: 16px;
   }
 
   .artisan-detail__logo {
-    width: 68px;
-    height: 68px;
+    width: 44px;
+    height: 44px;
+    padding: 4px;
+  }
+
+  .artisan-detail__hero > div {
+    min-width: 0;
+  }
+
+  .artisan-detail__hero > div > .badge {
+    display: inline-flex;
+    margin-bottom: 4px;
+    padding: 4px 8px;
+    font-size: 0.62rem;
+  }
+
+  .artisan-detail__hero h1 {
+    margin: 0 0 2px;
+    overflow: hidden;
+    font-size: 1.08rem;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .artisan-detail__hero p {
+    overflow: hidden;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .artisan-detail__products-link {
+    display: none;
+  }
+
+  .artisan-detail__hero > .badge {
+    grid-column: 1 / -1;
+    font-size: 0.68rem;
+  }
+
+  .artisan-detail__map {
+    height: 140px;
+    margin-top: 12px;
+    border-radius: 12px;
+  }
+
+  .artisan-detail__products {
+    margin-top: 36px;
+  }
+
+  .artisan-detail__products > .section-heading {
+    margin-bottom: 18px;
+  }
+
+  .artisan-detail__products .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .artisan-detail__products .product-card {
+    overflow: hidden;
+    border-radius: 18px;
+  }
+
+  .artisan-detail__products .product-card__media {
+    aspect-ratio: 1;
+  }
+
+  .artisan-detail__products .product-card__category {
+    top: 8px;
+    left: 8px;
+    padding: 4px 7px;
+    font-size: 0.64rem;
+  }
+
+  .artisan-detail__products .product-card__body {
+    gap: 5px;
+    padding: 10px;
+  }
+
+  .artisan-detail__products .product-card__heading {
+    display: block;
+  }
+
+  .artisan-detail__products .product-card__heading h2 {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.82rem;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .artisan-detail__products .product-card__location,
+  .artisan-detail__products .product-card__artisan {
+    display: none;
+  }
+
+  .artisan-detail__products .product-card__footer {
+    gap: 6px;
+    margin-top: 3px;
+  }
+
+  .artisan-detail__products .product-card__price {
+    font-size: 0.78rem;
+  }
+
+  .artisan-detail__products .product-card__arrow {
+    width: 28px;
+    height: 28px;
   }
 
   .surocraft-mascot {
@@ -6180,14 +6281,49 @@ body {
 
 @media (max-width: 559px) {
   .reef__stage {
-    height: clamp(220px, 34svh, 290px);
+    height: clamp(200px, 30svh, 250px);
+  }
+
+  .reef__head h1 {
+    max-width: 12ch;
+    margin: 6px 0 12px;
+    font-size: clamp(1.55rem, 8vw, 2rem);
+  }
+
+  .reef__filters {
+    gap: 6px;
+  }
+
+  .reef__chip {
+    gap: 5px;
+    padding: 6px 9px;
+    font-size: 0.72rem;
+  }
+
+  .reef__chip[style]::before {
+    width: 7px;
+    height: 7px;
+  }
+
+  .reef__filter-scope {
+    display: none;
+  }
+
+  .reef__view-toggle {
+    margin-top: 8px;
+    padding: 2px;
+  }
+
+  .reef__view-toggle button {
+    padding: 6px 9px;
+    font-size: 0.72rem;
   }
 
   .reef__quick-action {
     display: inline-flex;
     width: 100%;
     justify-content: center;
-    margin-top: 12px;
+    margin: 0;
   }
 
   .reef__card {
@@ -6206,6 +6342,18 @@ body {
   .reef__arrow {
     width: 38px;
     height: 38px;
+  }
+
+  .reef__flat {
+    gap: 10px;
+  }
+
+  .reef__flat-stall {
+    width: 72px;
+  }
+
+  .reef__flat-stall--focus {
+    width: 142px;
   }
 }
 
@@ -9226,5 +9374,466 @@ body {
 
   .hm-marquee__track {
     animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .button {
+    min-height: 40px;
+    gap: 7px;
+    padding: 9px 14px;
+    font-size: 0.82rem;
+  }
+
+  .button--sm {
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 0.76rem;
+  }
+
+  .button--md {
+    min-height: 40px;
+    padding: 9px 14px;
+    font-size: 0.82rem;
+  }
+
+  .button--lg {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 0.88rem;
+  }
+
+  .home-atlas__district-button {
+    min-width: 138px;
+    grid-template-columns: 26px 1fr;
+    gap: 2px 8px;
+    padding: 8px 10px;
+  }
+
+  .home-atlas__district-number {
+    width: 26px;
+    height: 26px;
+  }
+
+  .shop-hero__suggest button,
+  .shop-empty__cats button {
+    gap: 6px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+  }
+
+  .dropdown__button {
+    padding: 6px 30px 6px 10px;
+    border-radius: 12px;
+  }
+
+  .pd-icon-button {
+    min-height: 42px;
+    gap: 6px;
+    padding-inline: 14px;
+    font-size: 0.82rem;
+  }
+
+  .shop-search__icon {
+    width: 17px;
+    height: 17px;
+    margin-left: 14px;
+  }
+
+  .shop-search__input {
+    min-height: 42px;
+    padding-inline: 8px 10px;
+    font-size: 0.82rem;
+  }
+
+  .shop-search__clear {
+    width: 28px;
+    height: 28px;
+    margin-right: 7px;
+    font-size: 1rem;
+  }
+
+  .shop-bar {
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px;
+    border-radius: 18px;
+  }
+
+  .shop-bar__controls {
+    gap: 6px;
+  }
+
+  .dropdown__button {
+    padding: 5px 26px 5px 9px;
+    border-radius: 11px;
+  }
+
+  .dropdown__label {
+    font-size: 0.6rem;
+  }
+
+  .dropdown__value {
+    font-size: 0.76rem;
+  }
+
+  .dropdown__chevron {
+    right: 7px;
+    width: 14px;
+    height: 14px;
+  }
+
+  .shop-cats {
+    grid-auto-columns: minmax(132px, 1fr);
+    gap: 10px;
+    padding-block: 4px 12px;
+  }
+
+  .shop-cat {
+    min-height: 106px;
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .shop-cat::before {
+    top: 12px;
+    left: 14px;
+    width: 8px;
+    height: 8px;
+  }
+
+  .shop-cat__name {
+    font-size: 0.98rem;
+  }
+
+  .shop-cat__count {
+    font-size: 0.72rem;
+  }
+
+  .shop-pager {
+    gap: 10px;
+    margin-top: 26px;
+  }
+
+  .shop-pager__info {
+    font-size: 0.78rem;
+  }
+
+  .shop-pager__controls {
+    gap: 1px;
+    padding: 4px;
+  }
+
+  .shop-pager__page,
+  .shop-pager__step {
+    min-width: 34px;
+    height: 34px;
+    padding-inline: 8px;
+    font-size: 0.82rem;
+  }
+
+  .shop-pager__gap {
+    min-width: 18px;
+    font-size: 0.82rem;
+  }
+
+  .shop-cta {
+    gap: 16px;
+    margin-top: 40px;
+    padding: 20px;
+    border-radius: 22px;
+  }
+
+  .shop-cta__eyebrow {
+    margin-bottom: 6px;
+    font-size: 0.7rem;
+  }
+
+  .shop-cta h2 {
+    margin-bottom: 8px;
+    font-size: clamp(1.45rem, 6vw, 1.75rem);
+  }
+
+  .shop-cta p {
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+}
+
+@media (max-width: 560px) {
+  html {
+    font-size: 15px;
+  }
+
+  .button {
+    min-height: 38px;
+    gap: 6px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+  }
+
+  .button--sm {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 0.74rem;
+  }
+
+  .button--md {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+  }
+
+  .button--lg {
+    min-height: 42px;
+    padding: 9px 16px;
+    font-size: 0.86rem;
+  }
+
+  .badge {
+    padding: 7px 10px;
+    font-size: 0.7rem;
+  }
+
+  .about-card,
+  .artisans-card,
+  .home-problem__point,
+  .home-how__card,
+  .home-impact__stat,
+  .registration-benefit,
+  .registration-form-card,
+  .artisan-detail__info-card,
+  .artisan-story__main,
+  .artisan-story__facts,
+  .product-artisan,
+  .product-location__card,
+  .home-atlas__story-card,
+  .home-atlas__collection-card,
+  .not-found-card {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .home-hero__panel,
+  .home-category,
+  .home-impact,
+  .home-why__step,
+  .shop-cta,
+  .reef__card {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .product-card__body {
+    padding: 11px 12px 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .about-section {
+    padding-block: 36px;
+  }
+
+  .about-section__head {
+    margin-bottom: 20px;
+  }
+
+  .about-tag {
+    gap: 7px;
+    margin-bottom: 10px;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+  }
+
+  .about-tag__depth {
+    padding: 3px 7px;
+  }
+
+  .about-title {
+    margin-bottom: 12px;
+    font-size: clamp(1.6rem, 7vw, 2rem);
+    line-height: 1.12;
+  }
+
+  .about-hero {
+    min-height: auto;
+    padding-block: 42px;
+  }
+
+  .about-hero__inner {
+    gap: 24px;
+  }
+
+  .about-hero__title {
+    margin-bottom: 14px;
+    font-size: clamp(2rem, 9vw, 2.45rem);
+    line-height: 1.06;
+  }
+
+  .about-hero__lead,
+  .about-text {
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .about-stats {
+    border-radius: 18px;
+  }
+
+  .about-stats__item {
+    gap: 3px;
+    padding: 12px;
+  }
+
+  .about-stats dd {
+    font-size: 1.8rem;
+  }
+
+  .about-stats dt {
+    font-size: 0.76rem;
+  }
+
+  .about-card {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .about-card h3 {
+    margin-bottom: 7px;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .about-card p,
+  .about-diff__item p,
+  .about-problem p {
+    font-size: 0.86rem;
+    line-height: 1.55;
+  }
+
+  .about-problems,
+  .about-steps,
+  .about-roadmap {
+    gap: 12px;
+  }
+
+  .about-problem__icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    font-size: 1.2rem;
+  }
+
+  .about-step__number {
+    margin-bottom: 10px;
+    font-size: 2rem;
+  }
+
+  .about-step p {
+    margin-bottom: 12px;
+  }
+
+  .about-link {
+    gap: 6px;
+    font-size: 0.86rem;
+  }
+
+  .about-diff {
+    gap: 20px;
+  }
+
+  .about-diff__list {
+    gap: 10px;
+  }
+
+  .about-diff__item {
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+
+  .about-diff__check {
+    width: 26px;
+    height: 26px;
+    font-size: 0.82rem;
+  }
+
+  .about-diff__item h3 {
+    margin: 1px 0 4px;
+    font-size: 0.94rem;
+  }
+
+  .about-impact {
+    gap: 14px;
+  }
+
+  .about-impact__badge {
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+  }
+
+  .about-impact__badge span {
+    font-size: 0.68rem;
+  }
+
+  .about-impact__badge strong {
+    font-size: 2.4rem;
+  }
+
+  .about-roadmap__stage {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+
+  .about-roadmap__marker {
+    width: 11px;
+    height: 11px;
+    margin-bottom: 11px;
+  }
+
+  .about-roadmap__stage h3 {
+    gap: 7px;
+    margin-bottom: 10px;
+    font-size: 1.05rem;
+  }
+
+  .about-roadmap__live,
+  .about-roadmap__plan {
+    padding: 3px 7px;
+    font-size: 0.64rem;
+  }
+
+  .about-roadmap__stage ul {
+    gap: 7px;
+  }
+
+  .about-roadmap__stage li {
+    padding-left: 17px;
+    font-size: 0.86rem;
+  }
+
+  .about-cta__grid {
+    gap: 12px;
+  }
+
+  .about-cta__card {
+    gap: 6px;
+  }
+
+  .about-cta__card h3 {
+    margin-bottom: 12px;
+    font-size: 1.25rem;
+    line-height: 1.15;
+  }
+
+  .about-cta__who {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+  }
+
+  .about-name .about-title {
+    font-size: clamp(2rem, 9vw, 2.5rem);
   }
 }
