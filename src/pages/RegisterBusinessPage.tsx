@@ -64,8 +64,10 @@ const surabayaNeighborhoods = [
 
 type SubmissionState = 'idle' | 'success'
 
+const ADMIN_WHATSAPP_NUMBER = '6289514770503'
+
 function createWhatsAppUrl(message: string) {
-  return `https://wa.me/?text=${encodeURIComponent(message)}`
+  return `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 }
 
 export function RegisterBusinessPage() {
@@ -215,8 +217,9 @@ export function RegisterBusinessPage() {
                 <Badge variant="primary">ID pengajuan siap</Badge>
                 <h3>Langkah terakhir: kirim detail ke admin.</h3>
                 <p>
-                  Pilih kontak admin SuroCraft di WhatsApp, lalu tekan Kirim.
-                  Pengajuan baru diterima setelah pesan berhasil dikirim.
+                  WhatsApp akan terbuka dengan pesan pendaftaran yang sudah
+                  terisi. Periksa pesannya, lalu tekan Kirim agar pengajuan
+                  diterima admin SuroCraft.
                 </p>
                 <div className="registration-success__id">
                   <span>Simpan ID ini untuk menanyakan status:</span>
@@ -225,15 +228,15 @@ export function RegisterBusinessPage() {
                 <div className="registration-success__actions">
                   <Button
                     href={whatsappUrl}
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     size="lg"
                     target="_blank"
                   >
-                    Pilih admin & buka WhatsApp
+                    Buka WhatsApp & kirim pendaftaran
                   </Button>
                   <Button
                     href={statusWhatsappUrl}
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     size="sm"
                     target="_blank"
                     variant="outline"
@@ -246,7 +249,7 @@ export function RegisterBusinessPage() {
                 </div>
                 <p className="registration-success__note">
                   Pesan berisi detail usaha dan contoh produk. Lampirkan foto
-                  produk di chat WhatsApp sebelum mengirimkannya.
+                  produk di chat sebelum menekan Kirim.
                 </p>
               </div>
             ) : (
@@ -516,8 +519,8 @@ export function RegisterBusinessPage() {
                   Siapkan pengajuan
                 </Button>
                 <p className="registration-form__disclaimer">
-                  Setelah menyiapkan pesan, pilih kontak admin di WhatsApp dan
-                  tekan Kirim agar pengajuan diterima.
+                  Pesan pendaftaran akan terisi otomatis untuk admin SuroCraft.
+                  Kamu tinggal memeriksa detailnya dan menekan Kirim.
                 </p>
               </form>
             )}

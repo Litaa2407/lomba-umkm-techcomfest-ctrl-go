@@ -36,12 +36,20 @@ const categoryTint: Record<CraftCategory, string> = {
   Aksesori: '#c79ae8',
 }
 
+const SUROCRAFT_WHATSAPP_NUMBER = '6282241506433'
+
 function whatsappLink(product: CraftProduct) {
-  const number = product.artisan.whatsappNumber
-  const isValid = /^628\d{8,11}$/.test(number) && !number.startsWith('628000')
-  if (!isValid) return ''
-  const message = `Halo ${product.artisan.name}, saya melihat "${product.name}" di SuroCraft. Apakah karya ini masih tersedia?`
-  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`
+  const message = [
+    'Halo SuroCraft, saya tertarik dengan karya ini:',
+    `Nama karya: ${product.name}`,
+    `Pengrajin: ${product.artisan.name}`,
+    `Harga di katalog: ${formatRupiah(product.price)} (ilustrasi, mohon konfirmasi)`,
+    `Tautan produk: ${window.location.origin}/kerajinan/${product.id}`,
+    '',
+    'Saya ingin menanyakan ketersediaan dan detail produk ini, serta kemungkinan pemesanan atau pembuatan custom.',
+    'Mohon info tentang harga final, pilihan ukuran atau warna, dan proses pemesanannya.',
+  ].join('\n')
+  return `https://wa.me/${SUROCRAFT_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 }
 
 function mapEmbedUrl(product: CraftProduct) {
@@ -156,20 +164,16 @@ export function ProductDetailPage() {
     .slice(0, 4)
   const canGoBack = location.key !== 'default'
 
-  const primaryAction = whatsappUrl
-    ? { href: whatsappUrl, label: 'Tanya via WhatsApp' }
-    : { href: product.gmaps_url, label: 'Kunjungi workshop' }
+  const primaryAction = {
+    href: whatsappUrl,
+    label: 'Pesan atau tanya via WhatsApp',
+  }
 
   const steps = [
-    whatsappUrl
-      ? {
-          title: 'Sapa pengrajinnya',
-          text: 'Tanyakan ketersediaan, ukuran, warna, atau pesanan khusus lewat WhatsApp.',
-        }
-      : {
-          title: 'Cek jam buka',
-          text: `Workshop buka ${artisan.operatingHours.replace(/\.$/, '')}. Kontak langsung pengrajin segera menyusul.`,
-        },
+    {
+      title: 'Hubungi SuroCraft',
+      text: 'Tanyakan ketersediaan, ukuran, warna, request custom, atau informasi lain lewat WhatsApp.',
+    },
     {
       title: 'Datang atau pesan',
       text: `Lihat karyanya langsung di ${artisan.area}, ${artisan.neighborhood}, atau minta dikirim bila pengrajin melayani.`,
@@ -314,15 +318,14 @@ export function ProductDetailPage() {
             </div>
 
             <ul className="pd-trust">
-              <li>Langsung ke pengrajin</li>
-              <li>Tanpa perantara</li>
+              <li>Hubungi SuroCraft</li>
+              <li>Pesan atau request custom</li>
               <li>Karya lokal Surabaya</li>
             </ul>
 
             <p className="pd-note">
-              {whatsappUrl
-                ? 'Harga dan ketersediaan adalah data ilustrasi. Pastikan langsung ke pengrajin.'
-                : 'Kontak WhatsApp pengrajin belum tersedia. Harga dan ketersediaan adalah data ilustrasi.'}
+              Harga dan ketersediaan di katalog adalah ilustrasi. Tanyakan
+              detailnya melalui WhatsApp SuroCraft.
             </p>
           </section>
         </div>

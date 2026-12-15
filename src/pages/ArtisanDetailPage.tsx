@@ -147,6 +147,16 @@ export function ArtisanDetailPage() {
           <div className="card artisan-detail__info-card">
             <p className="section-heading__eyebrow">Alamat</p>
             <address>{artisan.address}</address>
+            {artisan.gmaps_url && (
+              <a
+                className="button button--primary button--md artisan-detail__maps-link"
+                href={artisan.gmaps_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Lihat di Google Maps
+              </a>
+            )}
           </div>
           <div className="card artisan-detail__info-card">
             <p className="section-heading__eyebrow">Jam operasional</p>

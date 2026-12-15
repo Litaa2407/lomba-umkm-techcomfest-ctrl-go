@@ -1570,6 +1570,12 @@ button {
   text-decoration: none;
 }
 
+.artisan-detail__maps-link {
+  width: fit-content;
+  margin-top: 14px;
+  text-decoration: none;
+}
+
 .artisan-detail__disclaimer {
   margin: 12px 0 24px;
   padding: 12px 16px;
