@@ -1,223 +1,722 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { Link, useSearchParams } from 'react-router-dom'
+import accessoryImage from '../assets/handmade-accecoris.jpg'
+import weavingImage from '../assets/handmade-anyaman.jpg'
+import batikImage from '../assets/handmade-batik.jpg'
+import woodImage from '../assets/handmade-kayu.jpg'
+import ceramicImage from '../assets/handmade-keramik.jpg'
+import {
+  correctQuery,
+  countMatchedTokens,
+  matchesTokens,
+  searchTokens,
+} from '../components/catalog/catalogSearch'
 import { ProductCard } from '../components/catalog/ProductCard'
-import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
+import { mascotMessages } from '../components/mascot/MascotGuideContext'
+import { scrollToY } from '../components/layout/smoothScroll'
 import { Container } from '../components/ui/Container'
-import { Input } from '../components/ui/Input'
+import { Dropdown, type DropdownOption } from '../components/ui/Dropdown'
 import { Reveal } from '../components/ui/Reveal'
-import { SectionHeading } from '../components/ui/SectionHeading'
-import { products } from '../data/products'
+import {
+  craftCategories,
+  formatRupiah,
+  products,
+  type CraftCategory,
+  type CraftProduct,
+} from '../data/products'
 
-const categories = [...new Set(products.map((product) => product.category))]
+const categoryLook: Record<CraftCategory, { image: string; tint: string }> = {
+  Batik: { image: batikImage, tint: '#f2967a' },
+  Anyaman: { image: weavingImage, tint: '#e8c46a' },
+  Keramik: { image: ceramicImage, tint: '#6fa8ec' },
+  Kayu: { image: woodImage, tint: '#c08552' },
+  Aksesori: { image: accessoryImage, tint: '#c79ae8' },
+}
+
 const neighborhoods = [
   ...new Set(products.map((product) => product.artisan.neighborhood)),
 ].sort((first, second) => first.localeCompare(second, 'id-ID'))
 
+const priceRanges = [
+  { id: 'semua', label: 'Semua' },
+  { id: '0-100000', label: '< Rp100 rb', min: 0, max: 100000 },
+  { id: '100000-250000', label: '100–250 rb', min: 100000, max: 250000 },
+  { id: '250000-500000', label: '250–500 rb', min: 250000, max: 500000 },
+  { id: '500000-', label: '> Rp500 rb', min: 500000 },
+]
+
+const sortOptions: DropdownOption[] = [
+  { value: 'pilihan', label: 'Pilihan' },
+  { value: 'termurah', label: 'Termurah' },
+  { value: 'termahal', label: 'Termahal' },
+  { value: 'nama', label: 'Nama A–Z' },
+]
+
+const neighborhoodOptions: DropdownOption[] = [
+  { value: 'semua', label: 'Semua', hint: `${products.length}` },
+  ...neighborhoods.map((neighborhood) => ({
+    value: neighborhood.toLocaleLowerCase('id-ID'),
+    label: neighborhood,
+    hint: `${
+      products.filter(
+        (product) => product.artisan.neighborhood === neighborhood,
+      ).length
+    }`,
+  })),
+]
+
+const priceOptions: DropdownOption[] = priceRanges.map((range) => ({
+  value: range.id,
+  label: range.label,
+  hint: `${
+    products.filter(
+      (product) =>
+        product.price >= (range.min ?? 0) &&
+        product.price < (range.max ?? Infinity),
+    ).length
+  }`,
+}))
+
+const suggestions = ['eceng gondok', 'kayu jati', 'mutiara', 'clay', 'tas']
+
+const featuredIds = [
+  'dewi-saraswati-mangrove',
+  'witrove-tas-tenun',
+  'indopot-vase-bunga-matahari',
+]
+const featured = featuredIds
+  .map((id) => products.find((product) => product.id === id))
+  .filter((product): product is CraftProduct => product !== undefined)
+
+const lowercase = (value: string) => value.toLocaleLowerCase('id-ID')
+
+function countBy(category: CraftCategory) {
+  return products.filter((product) => product.category === category).length
+}
+
+function sortProducts(list: CraftProduct[], sort: string) {
+  const sorted = [...list]
+  if (sort === 'termurah') sorted.sort((a, b) => a.price - b.price)
+  if (sort === 'termahal') sorted.sort((a, b) => b.price - a.price)
+  if (sort === 'nama') {
+    sorted.sort((a, b) => a.name.localeCompare(b.name, 'id-ID'))
+  }
+  return sorted
+}
+
+const PAGE_SIZE = 12
+
+/** The filters in the URL, without the page number. */
+function filterSignatureOf(searchParams: URLSearchParams) {
+  const params = new URLSearchParams(searchParams)
+  params.delete('hal')
+  params.sort()
+  return params.toString()
+}
+
+// The leaving page slides out against the direction of travel. `direction`
+// comes from AnimatePresence, so it is current even for the leaving page.
+const pageVariants = {
+  leave: (direction: number) => ({ opacity: 0, x: direction * -40 }),
+}
+
+/** Page numbers to show, with null standing for a "…" gap. */
+function pageNumbers(current: number, total: number) {
+  const pages = new Set([1, total, current - 1, current, current + 1])
+  const sorted = [...pages]
+    .filter((page) => page >= 1 && page <= total)
+    .sort((first, second) => first - second)
+
+  return sorted.flatMap((page, index) => {
+    const previous = sorted[index - 1]
+    if (previous === undefined || page - previous === 1) return [page]
+    // A gap of exactly one page is shown as that page, not as "…"
+    return page - previous === 2 ? [page - 1, page] : [null, page]
+  })
+}
+
 export function CatalogPage() {
+  const reduceMotion = useReducedMotion()
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchTerm, setSearchTerm] = useState(
     () => searchParams.get('q') ?? '',
   )
   const categoryFilter = searchParams.get('kategori') ?? 'semua'
   const neighborhoodFilter = searchParams.get('kecamatan') ?? 'semua'
-  const minimumPrice = Number(searchParams.get('harga-min') ?? 0)
-  const maximumPrice = Number(searchParams.get('harga-max') ?? Infinity)
-  const normalizedSearch = searchTerm.trim().toLocaleLowerCase('id-ID')
+  const sort = searchParams.get('urut') ?? 'pilihan'
+  const minParam = searchParams.get('harga-min') ?? ''
+  const maxParam = searchParams.get('harga-max') ?? ''
+  const minimumPrice = Number(minParam || 0)
+  const maximumPrice = maxParam ? Number(maxParam) : Infinity
+  const priceRangeId = minParam || maxParam ? `${minParam}-${maxParam}` : 'semua'
+  const activeRange = priceRanges.find((range) => range.id === priceRangeId)
+  const normalizedSearch = lowercase(searchTerm.trim())
 
-  const filteredProducts = products.filter((product) => {
-    const matchesCategory =
-      categoryFilter === 'semua' ||
-      product.category.toLocaleLowerCase('id-ID') === categoryFilter
-    const matchesNeighborhood =
-      neighborhoodFilter === 'semua' ||
-      product.artisan.neighborhood.toLocaleLowerCase('id-ID') ===
-        neighborhoodFilter
-    const searchableText = [
-      product.name,
-      product.category,
-      product.artisan.name,
-      product.artisan.neighborhood,
-    ]
-      .join(' ')
-      .toLocaleLowerCase('id-ID')
-    const matchesSearch = searchableText.includes(normalizedSearch)
-    const matchesPrice =
-      product.price >= minimumPrice && product.price <= maximumPrice
+  const baseProducts = products.filter((product) => {
+      const matchesCategory =
+        categoryFilter === 'semua' ||
+        lowercase(product.category) === categoryFilter
+      const matchesNeighborhood =
+        neighborhoodFilter === 'semua' ||
+        lowercase(product.artisan.neighborhood) === neighborhoodFilter
+      const matchesPrice =
+        product.price >= minimumPrice && product.price < maximumPrice
 
-    return (
-      matchesCategory &&
-      matchesNeighborhood &&
-      matchesSearch &&
-      matchesPrice
-    )
+      return matchesCategory && matchesNeighborhood && matchesPrice
+    })
+
+  // Search word by word; if nothing matches, try again with typos fixed
+  const tokens = searchTokens(normalizedSearch)
+  const exactMatches = baseProducts.filter((product) =>
+    matchesTokens(product, tokens),
+  )
+  const correctedTokens =
+    exactMatches.length === 0 && tokens.length > 0
+      ? correctQuery(tokens, products)
+      : null
+  const correctedMatches = correctedTokens
+    ? baseProducts.filter((product) => matchesTokens(product, correctedTokens))
+    : []
+  const correctedQuery =
+    correctedMatches.length > 0 ? correctedTokens?.join(' ') : undefined
+  // Several words but no product has all of them: show those with some,
+  // the ones matching the most words first
+  const partialTokens = correctedTokens ?? tokens
+  const partialMatches =
+    exactMatches.length === 0 && !correctedQuery && tokens.length > 1
+      ? baseProducts
+          .map((product) => ({
+            product,
+            score: countMatchedTokens(product, partialTokens),
+          }))
+          .filter((entry) => entry.score > 0)
+          .sort((first, second) => second.score - first.score)
+          .map((entry) => entry.product)
+      : []
+  const isPartial = partialMatches.length > 0
+  const filteredProducts = isPartial
+    ? sort === 'pilihan'
+      ? partialMatches
+      : sortProducts(partialMatches, sort)
+    : sortProducts(correctedQuery ? correctedMatches : exactMatches, sort)
+
+  // Pages live in the URL (?hal=2), so Back/Forward move between pages
+  // and a product page returns to the page it was opened from
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE))
+  const requestedPage = Math.floor(Number(searchParams.get('hal')) || 1)
+  const currentPage = Math.min(Math.max(requestedPage, 1), totalPages)
+  const firstIndex = (currentPage - 1) * PAGE_SIZE
+  const visibleProducts = filteredProducts.slice(
+    firstIndex,
+    firstIndex + PAGE_SIZE,
+  )
+  const resultsRef = useRef<HTMLElement>(null)
+  const scrollAfterPageChange = useRef(false)
+
+  // Remember what changed last, to pick the animation: a new page slides in
+  // from the side it was asked for (also on Back/Forward), a new filter
+  // result rises into place.
+  const filterSignature = filterSignatureOf(searchParams)
+  const [motionState, setMotionState] = useState({
+    page: currentPage,
+    filters: filterSignature,
+    direction: 1,
+    cause: 'none' as 'none' | 'page' | 'filter',
   })
+  if (
+    motionState.page !== currentPage ||
+    motionState.filters !== filterSignature
+  ) {
+    setMotionState({
+      page: currentPage,
+      filters: filterSignature,
+      direction: currentPage >= motionState.page ? 1 : -1,
+      cause: motionState.filters !== filterSignature ? 'filter' : 'page',
+    })
+  }
+  const { direction, cause } = motionState
+  const slide = reduceMotion ? 0 : 56
 
-  function updateFilter(key: string, value: string) {
+  // After a page button, glide to the top of the new page. Only then:
+  // Back/Forward keep the position restored by <ScrollRestoration>.
+  useEffect(() => {
+    if (!scrollAfterPageChange.current) return
+    scrollAfterPageChange.current = false
+    const results = resultsRef.current
+    if (!results) return
+    const stickyOffset = window.innerWidth >= 960 ? 220 : 200
+    const top = results.getBoundingClientRect().top + window.scrollY
+    scrollToY(top - stickyOffset, { smooth: !reduceMotion })
+  }, [currentPage, reduceMotion])
+
+  function goToPage(page: number) {
+    const nextParams = new URLSearchParams(searchParams)
+    if (page <= 1) nextParams.delete('hal')
+    else nextParams.set('hal', String(page))
+    scrollAfterPageChange.current = true
+    setSearchParams(nextParams, { preventScrollReset: true })
+  }
+
+  const activeCategory = craftCategories.find(
+    (category) => lowercase(category) === categoryFilter,
+  )
+  const activeNeighborhood = neighborhoods.find(
+    (neighborhood) => lowercase(neighborhood) === neighborhoodFilter,
+  )
+
+  function updateParams(changes: Record<string, string>) {
     const nextParams = new URLSearchParams(searchParams)
 
-    if (value === 'semua' || value === '') {
-      nextParams.delete(key)
-    } else {
-      nextParams.set(key, value)
-    }
+    // Any filter change starts again from the first page
+    nextParams.delete('hal')
 
-    setSearchParams(nextParams, { replace: true })
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value === 'semua' || value === '' || value === 'pilihan') {
+        nextParams.delete(key)
+      } else {
+        nextParams.set(key, value)
+      }
+    })
+
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true })
   }
 
   function updateSearch(value: string) {
     setSearchTerm(value)
-    const nextParams = new URLSearchParams(searchParams)
+    updateParams({ q: value.trim() ? value : '' })
+  }
 
-    if (value.trim()) {
-      nextParams.set('q', value)
-    } else {
-      nextParams.delete('q')
-    }
-
-    setSearchParams(nextParams, { replace: true })
+  function updatePriceRange(id: string) {
+    const range = priceRanges.find((item) => item.id === id)
+    updateParams({
+      'harga-min': range?.min ? String(range.min) : '',
+      'harga-max': range?.max ? String(range.max) : '',
+    })
   }
 
   function clearFilters() {
     setSearchTerm('')
-    setSearchParams(new URLSearchParams(), { replace: true })
+    setSearchParams(new URLSearchParams(), {
+      replace: true,
+      preventScrollReset: true,
+    })
   }
 
+  const activeFilters = [
+    normalizedSearch && {
+      key: 'q',
+      label: `“${searchTerm.trim()}”`,
+      clear: () => updateSearch(''),
+    },
+    activeCategory && {
+      key: 'kategori',
+      label: activeCategory,
+      clear: () => updateParams({ kategori: '' }),
+    },
+    activeNeighborhood && {
+      key: 'kecamatan',
+      label: `Kec. ${activeNeighborhood}`,
+      clear: () => updateParams({ kecamatan: '' }),
+    },
+    priceRangeId !== 'semua' && {
+      key: 'harga',
+      label:
+        activeRange?.label ??
+        `${formatRupiah(minimumPrice)}${maxParam ? ` – ${formatRupiah(maximumPrice)}` : '+'}`,
+      clear: () => updatePriceRange('semua'),
+    },
+  ].filter(
+    (filter): filter is { key: string; label: string; clear: () => void } =>
+      Boolean(filter),
+  )
+
   return (
-    <div className="catalog-page">
-      <Container>
-        <header className="catalog-page__header">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Katalog kerajinan Surabaya"
-              level={1}
-              title="Temukan karya yang punya cerita."
-              description="Jelajahi pilihan kerajinan lokal dan kenali tangan yang membuatnya."
-            />
-          </Reveal>
-          <p className="catalog-page__note">
-            Data produk dan pengrajin pada katalog ini merupakan ilustrasi.
-          </p>
-        </header>
+    <div className="shop">
+      <section className="shop-hero">
+        <Container>
+          <div className="shop-hero__grid">
+            <Reveal data-mascot-message={mascotMessages.explore}>
+              <p className="shop-hero__eyebrow">
+                <span className="shop-hero__pulse" aria-hidden="true" />
+                Katalog kerajinan Surabaya
+              </p>
+              <h1 className="shop-hero__title">
+                Pilih karyanya, <em>kenali pembuatnya.</em>
+              </h1>
+              <p className="shop-hero__lead">
+                {products.length} karya tangan dari pengrajin batik, anyaman,
+                keramik, kayu, dan aksesori di seluruh Surabaya.
+              </p>
 
-        <Card className="catalog-filters">
-          <Input
-            autoComplete="off"
-            id="catalog-search"
-            label="Cari karya atau pengrajin"
-            onChange={(event) => updateSearch(event.target.value)}
-            placeholder="Contoh: batik atau pengrajin"
-            type="search"
-            value={searchTerm}
-          />
-          <div className="field">
-            <label className="field__label" htmlFor="catalog-category">
-              Kategori
-            </label>
-            <select
-              className="field__input"
-              id="catalog-category"
-              onChange={(event) =>
-                updateFilter('kategori', event.target.value)
-              }
-              value={categoryFilter}
-            >
-              <option value="semua">Semua kategori</option>
-              {categories.map((category) => (
-                <option
-                  key={category}
-                  value={category.toLocaleLowerCase('id-ID')}
+              <form
+                className="shop-search"
+                role="search"
+                onSubmit={(event) => event.preventDefault()}
+              >
+                <label className="sr-only" htmlFor="catalog-search">
+                  Cari karya, bahan, atau pengrajin
+                </label>
+                <svg
+                  className="shop-search__icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
-                  {category}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label className="field__label" htmlFor="catalog-neighborhood">
-              Kecamatan
-            </label>
-            <select
-              className="field__input"
-              id="catalog-neighborhood"
-              onChange={(event) =>
-                updateFilter('kecamatan', event.target.value)
-              }
-              value={neighborhoodFilter}
-            >
-              <option value="semua">Semua kecamatan</option>
-              {neighborhoods.map((neighborhood) => (
-                <option
-                  key={neighborhood}
-                  value={neighborhood.toLocaleLowerCase('id-ID')}
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.6-3.6" />
+                </svg>
+                <input
+                  autoComplete="off"
+                  className="shop-search__input"
+                  id="catalog-search"
+                  onChange={(event) => updateSearch(event.target.value)}
+                  placeholder="Cari batik, eceng gondok, nama pengrajin…"
+                  type="search"
+                  value={searchTerm}
+                />
+                {searchTerm && (
+                  <button
+                    className="shop-search__clear"
+                    type="button"
+                    onClick={() => updateSearch('')}
+                    aria-label="Hapus pencarian"
+                  >
+                    ×
+                  </button>
+                )}
+              </form>
+
+              <div className="shop-hero__suggest">
+                <span>Coba:</span>
+                {suggestions.map((word) => (
+                  <button
+                    key={word}
+                    type="button"
+                    onClick={() => updateSearch(word)}
+                    aria-pressed={normalizedSearch === word}
+                  >
+                    {word}
+                  </button>
+                ))}
+              </div>
+            </Reveal>
+
+            <div className="shop-hero__float" aria-label="Karya pilihan">
+              {featured.map((product, index) => (
+                <Link
+                  key={product.id}
+                  to={`/kerajinan/${product.id}`}
+                  viewTransition
+                  className="shop-bubble"
+                  style={{ '--i': index } as CSSProperties}
                 >
-                  {neighborhood}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="catalog-price-range">
-            <Input
-              id="catalog-price-min"
-              label="Harga minimum"
-              min={0}
-              onChange={(event) =>
-                updateFilter('harga-min', event.target.value)
-              }
-              placeholder="Rp 0"
-              type="number"
-              value={searchParams.get('harga-min') ?? ''}
-            />
-            <Input
-              id="catalog-price-max"
-              label="Harga maksimum"
-              min={0}
-              onChange={(event) =>
-                updateFilter('harga-max', event.target.value)
-              }
-              placeholder="Rp 500.000"
-              type="number"
-              value={searchParams.get('harga-max') ?? ''}
-            />
-          </div>
-          <Button
-            className="catalog-filters__reset"
-            onClick={clearFilters}
-            variant="ghost"
-          >
-            Hapus filter
-          </Button>
-        </Card>
-
-        <section className="catalog-results" aria-labelledby="catalog-results">
-          <div className="catalog-results__heading">
-            <h2 id="catalog-results">Karya untuk dijelajahi</h2>
-            <p aria-live="polite">
-              Menampilkan <strong>{filteredProducts.length}</strong> dari{' '}
-              {products.length} karya
-            </p>
-          </div>
-
-          {filteredProducts.length > 0 ? (
-            <div className="catalog-grid">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                  <img
+                    src={product.images[0].src}
+                    alt={product.images[0].alt}
+                    decoding="async"
+                  />
+                  <span className="shop-bubble__tag">
+                    <strong>{product.name}</strong>
+                    {formatRupiah(product.price)}
+                  </span>
+                </Link>
               ))}
             </div>
-          ) : (
-            <Card className="catalog-empty">
-              <span className="catalog-empty__ornament" aria-hidden="true">
-                ✳
+          </div>
+        </Container>
+      </section>
+
+      <Container>
+        <nav className="shop-cats" aria-label="Kategori kerajinan">
+          <button
+            type="button"
+            className="shop-cat shop-cat--all"
+            aria-pressed={categoryFilter === 'semua'}
+            onClick={() => updateParams({ kategori: '' })}
+          >
+            <span className="shop-cat__name">Semua</span>
+            <span className="shop-cat__count">{products.length} karya</span>
+          </button>
+          {craftCategories.map((category) => (
+            <button
+              key={category}
+              type="button"
+              className="shop-cat"
+              aria-pressed={categoryFilter === lowercase(category)}
+              onClick={() =>
+                updateParams({
+                  kategori:
+                    categoryFilter === lowercase(category)
+                      ? ''
+                      : lowercase(category),
+                })
+              }
+              style={
+                {
+                  '--tint': categoryLook[category].tint,
+                  '--image': `url("${categoryLook[category].image}")`,
+                } as CSSProperties
+              }
+            >
+              <span className="shop-cat__name">{category}</span>
+              <span className="shop-cat__count">
+                {countBy(category)} karya
               </span>
-              <h3>Belum ada karya yang cocok.</h3>
+            </button>
+          ))}
+        </nav>
+
+        <div className="shop-bar">
+          <p className="shop-bar__count" aria-live="polite">
+            <strong>{filteredProducts.length}</strong>
+            <span> dari {products.length} karya</span>
+          </p>
+
+          <div className="shop-bar__controls">
+            <Dropdown
+              label="Kecamatan"
+              value={neighborhoodFilter}
+              options={neighborhoodOptions}
+              onChange={(value) => updateParams({ kecamatan: value })}
+            />
+            <Dropdown
+              label="Harga"
+              value={activeRange ? priceRangeId : 'custom'}
+              options={
+                activeRange
+                  ? priceOptions
+                  : [{ value: 'custom', label: 'Khusus' }, ...priceOptions]
+              }
+              onChange={updatePriceRange}
+            />
+            <Dropdown
+              label="Urutkan"
+              value={sort}
+              options={sortOptions}
+              onChange={(value) => updateParams({ urut: value })}
+              align="end"
+            />
+          </div>
+
+          {activeFilters.length > 0 && (
+            <div className="shop-bar__active">
+              {activeFilters.map((filter) => (
+                <button
+                  key={filter.key}
+                  type="button"
+                  className="shop-pill"
+                  onClick={filter.clear}
+                  aria-label={`Hapus filter ${filter.label}`}
+                >
+                  {filter.label}
+                  <span aria-hidden="true">×</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                className="shop-bar__reset"
+                onClick={clearFilters}
+              >
+                Hapus semua
+              </button>
+            </div>
+          )}
+        </div>
+
+        <section
+          className="shop-results"
+          aria-label="Hasil katalog"
+          ref={resultsRef}
+        >
+          {correctedQuery && (
+            <p className="shop-correction" role="status">
+              <span aria-hidden="true">🔎</span>
+              <span>
+                Tidak ada yang persis cocok dengan{' '}
+                <q>{searchTerm.trim()}</q>. Menampilkan hasil untuk{' '}
+                <strong>{correctedQuery}</strong>.
+              </span>
+              <button type="button" onClick={() => updateSearch(correctedQuery)}>
+                Pakai ejaan ini
+              </button>
+            </p>
+          )}
+
+          {isPartial && (
+            <p className="shop-correction" role="status">
+              <span aria-hidden="true">🧩</span>
+              <span>
+                Tidak ada karya yang memuat semua kata{' '}
+                <q>{searchTerm.trim()}</q>. Menampilkan karya yang cocok
+                dengan sebagian katanya.
+              </span>
+            </p>
+          )}
+
+          {filteredProducts.length > 0 ? (
+            <AnimatePresence mode="wait" initial={false} custom={direction}>
+              <motion.div
+                key={`halaman-${currentPage}`}
+                className="shop-page"
+                custom={direction}
+                variants={pageVariants}
+                exit="leave"
+                transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeIn' }}
+              >
+                <motion.ul className="shop-grid" layout={!reduceMotion}>
+                  <AnimatePresence mode="popLayout" initial={cause !== 'none'}>
+                    {visibleProducts.map((product, index) => (
+                      <motion.li
+                        key={product.id}
+                        layout={!reduceMotion}
+                        initial={
+                          reduceMotion
+                            ? { opacity: 0 }
+                            : cause === 'page'
+                              ? { opacity: 0, x: direction * slide, y: 0, scale: 1 }
+                              : { opacity: 0, x: 0, y: 24, scale: 0.94 }
+                        }
+                        animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+                        exit={reduceMotion ? undefined : { opacity: 0, scale: 0.9 }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 230,
+                          damping: 28,
+                          delay: reduceMotion ? 0 : Math.min(index, 11) * 0.035,
+                        }}
+                      >
+                        <ProductCard product={product} />
+                      </motion.li>
+                    ))}
+                  </AnimatePresence>
+                </motion.ul>
+              </motion.div>
+            </AnimatePresence>
+          ) : (
+            <div className="shop-empty">
+              <div className="shop-empty__bubbles" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+              <h2>Belum ada karya yang cocok.</h2>
               <p>
-                Coba kata pencarian atau pilihan filter yang berbeda untuk
-                menemukan kerajinan lainnya.
+                Coba kata lain atau longgarkan filternya. Siapa tahu karya yang
+                kamu cari sedang bersembunyi di kategori lain.
               </p>
-              <Button onClick={clearFilters}>Lihat semua karya</Button>
-            </Card>
+              <div className="shop-empty__cats">
+                {craftCategories.map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => {
+                      setSearchTerm('')
+                      setSearchParams(
+                        new URLSearchParams({ kategori: lowercase(category) }),
+                        { replace: true, preventScrollReset: true },
+                      )
+                    }}
+                    style={
+                      { '--tint': categoryLook[category].tint } as CSSProperties
+                    }
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="button button--primary button--md"
+                onClick={clearFilters}
+              >
+                Lihat semua karya
+              </button>
+            </div>
+          )}
+
+          {filteredProducts.length > 0 && (
+            <nav className="shop-pager" aria-label="Halaman katalog">
+              <p className="shop-pager__info">
+                Menampilkan{' '}
+                <strong>
+                  {firstIndex + 1}–{firstIndex + visibleProducts.length}
+                </strong>{' '}
+                dari {filteredProducts.length} karya
+              </p>
+
+              {totalPages > 1 && (
+                <div className="shop-pager__controls">
+                  <button
+                    type="button"
+                    className="shop-pager__step"
+                    onClick={() => goToPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                  >
+                    <span aria-hidden="true">←</span>
+                    <span className="shop-pager__step-text">Sebelumnya</span>
+                  </button>
+
+                  <ol className="shop-pager__pages">
+                    {pageNumbers(currentPage, totalPages).map((page, index) =>
+                      page === null ? (
+                        <li key={`gap-${index}`} aria-hidden="true">
+                          <span className="shop-pager__gap">…</span>
+                        </li>
+                      ) : (
+                        <li key={page}>
+                          <button
+                            type="button"
+                            className="shop-pager__page"
+                            onClick={() => goToPage(page)}
+                            aria-current={
+                              page === currentPage ? 'page' : undefined
+                            }
+                            aria-label={`Halaman ${page}`}
+                          >
+                            {page}
+                          </button>
+                        </li>
+                      ),
+                    )}
+                  </ol>
+
+                  <button
+                    type="button"
+                    className="shop-pager__step"
+                    onClick={() => goToPage(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                  >
+                    <span className="shop-pager__step-text">Berikutnya</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              )}
+            </nav>
           )}
         </section>
+
+        <Reveal className="shop-cta" data-mascot-message={mascotMessages.makers}>
+          <div>
+            <p className="shop-cta__eyebrow">Di balik setiap karya</p>
+            <h2>Ada tangan dan cerita yang membuatnya.</h2>
+            <p>
+              Masuk ke pasar pengrajin untuk melihat toko, lokasi, dan cara
+              mereka berkarya.
+            </p>
+          </div>
+          <Link
+            className="button button--accent button--lg"
+            to="/pengrajin"
+            viewTransition
+          >
+            Jelajahi pengrajin
+          </Link>
+        </Reveal>
+
+        <p className="shop-note">
+          Data produk dan pengrajin pada katalog ini merupakan ilustrasi.
+          Hubungi pengrajin untuk memastikan harga dan ketersediaan.
+        </p>
       </Container>
     </div>
   )

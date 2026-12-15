@@ -1,5 +1,9 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useViewTransitionState } from 'react-router-dom'
 import { ProductCard } from '../components/catalog/ProductCard'
+import {
+  artisanLogoTransitionName,
+  isMakerJump,
+} from '../components/catalog/productTransition'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -13,6 +17,11 @@ import { artisans, formatRupiah, products } from '../data/products'
 export function ArtisanDetailPage() {
   const { id } = useParams()
   const artisan = artisans.find((item) => item.id === id)
+  // The logo morphs in from the "Dibuat oleh" card of the product page this
+  // visit came from, and back into it with Back. useViewTransitionState
+  // covers both directions of a transition to or from a product page.
+  const involvesProductPage = useViewTransitionState('/kerajinan/:productId')
+  const morphsLogo = involvesProductPage && Boolean(id && isMakerJump(id))
 
   if (!artisan) {
     return (
@@ -60,7 +69,8 @@ export function ArtisanDetailPage() {
           <span aria-current="page">{artisan.name}</span>
         </nav>
 
-        <Reveal
+        {/* Above the fold: no reveal, the page transition already moves it */}
+        <div
           className="artisan-detail__hero"
           data-mascot-message={mascotMessages.artisanDetail}
         >
@@ -68,6 +78,11 @@ export function ArtisanDetailPage() {
             alt={`Logo ${artisan.name}`}
             className="artisan-detail__logo"
             src={artisan.logo}
+            style={{
+              viewTransitionName: morphsLogo
+                ? artisanLogoTransitionName(artisan.id)
+                : undefined,
+            }}
           />
           <div>
             <Badge variant="neutral">{artisan.specialty}</Badge>
@@ -79,24 +94,24 @@ export function ArtisanDetailPage() {
           {artisan.isClosedPermanently && (
             <Badge variant="accent">Tutup permanen</Badge>
           )}
-        </Reveal>
+        </div>
 
         <div className="artisan-detail__info-grid">
-          <Reveal className="card artisan-detail__info-card" delay={0.06}>
+          <div className="card artisan-detail__info-card">
             <p className="section-heading__eyebrow">Alamat</p>
             <address>{artisan.address}</address>
-          </Reveal>
-          <Reveal className="card artisan-detail__info-card" delay={0.12}>
+          </div>
+          <div className="card artisan-detail__info-card">
             <p className="section-heading__eyebrow">Jam operasional</p>
             <p>{artisan.operatingHours}</p>
-          </Reveal>
+          </div>
         </div>
 
         <section
           className="artisan-story"
           aria-labelledby="artisan-story-title"
         >
-          <Reveal className="artisan-story__main" delay={0.12}>
+          <div className="artisan-story__main">
             <p className="section-heading__eyebrow">Cerita usaha</p>
             <h2 id="artisan-story-title">Di balik {artisan.name}</h2>
             {(story.founder || story.since) && (
@@ -121,9 +136,9 @@ export function ArtisanDetailPage() {
                 {story.founder && <cite>{story.founder}</cite>}
               </blockquote>
             )}
-          </Reveal>
+          </div>
 
-          <Reveal className="artisan-story__facts" delay={0.2}>
+          <div className="artisan-story__facts">
             <p className="section-heading__eyebrow">Sekilas</p>
             <dl>
               <div>
@@ -159,7 +174,7 @@ export function ArtisanDetailPage() {
                 <dd>{artisanProducts.length} karya</dd>
               </div>
             </dl>
-          </Reveal>
+          </div>
         </section>
 
         <section className="artisan-process" aria-label="Proses pembuatan">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useLocation } from 'react-router-dom'
-import mascotImage from '../../assets/Maskot-SuroCraft.png'
+import mascotImage from '../../assets/maskot-surocraft.webp'
 import { useMascotGuideState } from './MascotGuideContext'
 import { MascotEyes } from './MascotEyes'
 import { MascotSpeechBubble } from './MascotSpeechBubble'
@@ -9,57 +9,47 @@ import { MascotSpeechBubble } from './MascotSpeechBubble'
 export function SuroCraftMascot() {
   const imageRef = useRef<HTMLImageElement>(null)
   const prefersReducedMotion = useReducedMotion() ?? false
-  const { pathname } = useLocation()
-  const isHome = pathname === '/'
-  const [isHeroPassed, setIsHeroPassed] = useState(false)
-  const [isAtlasVisible, setIsAtlasVisible] = useState(false)
   const { message, isOpen, closeMessage } = useMascotGuideState()
+  const { pathname } = useLocation()
+  // Over areas marked data-mascot-quiet (closing section, footer) the
+  // mascot stays, but keeps its bubble shut so it covers no text there
+  const [isQuiet, setIsQuiet] = useState(false)
 
   useEffect(() => {
-    if (!isHome) return
+    const inView = new Set<Element>()
+    let observer: IntersectionObserver | null = null
+    // After the new page has mounted its sections
+    const timeoutId = window.setTimeout(() => {
+      const zones = document.querySelectorAll('[data-mascot-quiet]')
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) inView.add(entry.target)
+            else inView.delete(entry.target)
+          })
+          setIsQuiet(inView.size > 0)
+        },
+        // Only what reaches the lower part of the screen, where the bubble is
+        { rootMargin: '-45% 0px 0px 0px' },
+      )
+      zones.forEach((zone) => observer?.observe(zone))
+    }, 350)
 
-    const hero = document.querySelector('.home-hero')
-    if (!hero) return
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsHeroPassed(
-          !entry.isIntersecting || entry.intersectionRatio < 0.25,
-        )
-      },
-      { threshold: 0.25 },
-    )
-
-    observer.observe(hero)
-    return () => observer.disconnect()
-  }, [isHome])
-
-  useEffect(() => {
-    if (!isHome) return
-
-    const atlas = document.querySelector('.home-atlas')
-    if (!atlas) return
-
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsAtlasVisible(entry.isIntersecting),
-      { threshold: 0.1 },
-    )
-
-    observer.observe(atlas)
-    return () => observer.disconnect()
-  }, [isHome])
+    return () => {
+      window.clearTimeout(timeoutId)
+      observer?.disconnect()
+      setIsQuiet(false)
+    }
+  }, [pathname])
 
   return (
     <div
-      aria-hidden={isHome && isAtlasVisible}
-      className={`surocraft-mascot ${
-        isHome && !isHeroPassed
-          ? 'surocraft-mascot--hero'
-          : 'surocraft-mascot--compact'
-      }${isHome && isAtlasVisible ? ' surocraft-mascot--atlas-hidden' : ''}`}
+      // Always the small corner mascot: the home hero now has product
+      // cards on the right, where the big one used to stand
+      className="surocraft-mascot surocraft-mascot--compact"
     >
       <MascotSpeechBubble
-        isOpen={isOpen}
+        isOpen={isOpen && !isQuiet}
         message={message}
         onClose={closeMessage}
       />

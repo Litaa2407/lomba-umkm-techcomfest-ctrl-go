@@ -7,13 +7,15 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import DeepSeaBackground from '../DeepSeaBackground'
 import { MascotGuideProvider } from '../mascot/MascotGuideProvider'
 import { mascotMessages } from '../mascot/MascotGuideContext'
 import { Footer } from './Footer'
 import { Navbar } from './Navbar'
+import { IntroDoneContext } from './introState'
 import { PageIntroOverlay } from './PageIntroOverlay'
+import { registerLenis } from './smoothScroll'
 import 'lenis/dist/lenis.css'
 
 const pageEase = [0.2, 0.8, 0.2, 1] as const
@@ -39,7 +41,7 @@ export function Layout() {
   const location = useLocation()
   const prefersReducedMotion = useReducedMotion() ?? false
   const lenisRef = useRef<Lenis | null>(null)
-  // The page remounts when the intro drains away, so its entrance plays in view
+  // The page stays mounted under the intro; its entrance waits for this
   const [introDone, setIntroDone] = useState(false)
   const finishIntro = useCallback(() => setIntroDone(true), [])
   const isMascotPage =
@@ -51,8 +53,11 @@ export function Layout() {
   useEffect(() => {
     if (prefersReducedMotion) return
 
-    const lenis = new Lenis()
+    // anchors: links like href="#tentang-nama" glide there (the target's
+    // CSS scroll-margin-top keeps it clear of the navbar)
+    const lenis = new Lenis({ anchors: true })
     lenisRef.current = lenis
+    registerLenis(lenis)
 
     let animationFrameId = 0
     const raf = (time: number) => {
@@ -66,21 +71,29 @@ export function Layout() {
       cancelAnimationFrame(animationFrameId)
       lenis.destroy()
       lenisRef.current = null
+      registerLenis(null)
     }
   }, [prefersReducedMotion])
 
-  // Layout effect: the page is at the top before the transition snapshots it
+  // <ScrollRestoration> (rendered below) puts the window at the top on a new
+  // page and back where it was on Back/Forward. Its layout effect runs before
+  // this one, so Lenis only has to adopt that position instead of gliding
+  // back to where it was. Layout effect: done before the transition snapshot.
   useLayoutEffect(() => {
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true })
-    } else {
-      window.scrollTo(0, 0)
-    }
-  }, [location.pathname])
+    const lenis = lenisRef.current
+    if (!lenis) return
+    // Measure the new page first, or Lenis clamps to the old page's height
+    lenis.resize()
+    lenis.scrollTo(window.scrollY, { immediate: true, force: true })
+  }, [location.key])
 
   return (
     <>
-      <DeepSeaBackground baseDepth={depthForPath(location.pathname)} />
+      <DeepSeaBackground
+        baseDepth={depthForPath(location.pathname)}
+        paused={!introDone}
+      />
+      <IntroDoneContext.Provider value={introDone}>
       <div className="app-shell">
         <PageIntroOverlay onFinish={finishIntro} />
         <a className="skip-link" href="#konten-utama">
@@ -89,13 +102,13 @@ export function Layout() {
         <Navbar />
         <main id="konten-utama">
           <MascotGuideProvider
-            enabled={isMascotPage}
+            enabled={isMascotPage && introDone}
             initialMessage={initialMascotMessage}
             initialOpen={location.pathname === '/'}
             key={initialMascotMessage}
           >
             <motion.div
-              key={`${location.pathname}:${introDone}`}
+              key={location.pathname}
               initial={
                 prefersReducedMotion || supportsViewTransition
                   ? false
@@ -113,6 +126,15 @@ export function Layout() {
         </main>
         <Footer />
       </div>
+      </IntroDoneContext.Provider>
+      <ScrollRestoration
+        // Every page loaded fresh (typed URL, outside link) gets the key
+        // 'default'; keyed on that alone, it would open at the scroll
+        // position of whatever page was loaded fresh before it
+        getKey={(location) =>
+          location.key === 'default' ? location.pathname : location.key
+        }
+      />
     </>
   )
 }

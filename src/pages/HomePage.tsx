@@ -1,22 +1,18 @@
 import {
-  ArtisanStorySection,
   CategoriesSection,
   ClosingCtaSection,
+  FeaturedSection,
   HeroSection,
-  HowItWorksSection,
-  ImpactSection,
-  ProblemSolutionSection,
+  WhySection,
 } from '../components/sections/HomeSections'
 
 export function HomePage() {
   return (
     <div className="home-page">
       <HeroSection />
-      <ProblemSolutionSection />
-      <HowItWorksSection />
       <CategoriesSection />
-      <ArtisanStorySection />
-      <ImpactSection />
+      <FeaturedSection />
+      <WhySection />
       <ClosingCtaSection />
     </div>
   )

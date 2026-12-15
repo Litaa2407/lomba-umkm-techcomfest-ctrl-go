@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -29,15 +30,31 @@ export function MascotGuideProvider({
   const location = useLocation()
   const [message, setMessage] = useState(initialMessage)
   const [isOpen, setIsOpen] = useState(initialOpen)
+  const lastMessage = useRef(initialMessage)
+  // Once the visitor closes the bubble, the mascot stays quiet on this page
+  const dismissed = useRef(false)
 
+  // Speak only when the section (and so the message) changes, never again
+  // for the same one, so the bubble does not keep popping up while scrolling
   const showMessage = useCallback((nextMessage: string) => {
+    if (nextMessage === lastMessage.current) return
+    lastMessage.current = nextMessage
     setMessage(nextMessage)
-    setIsOpen(true)
+    if (!dismissed.current) setIsOpen(true)
   }, [])
 
   const closeMessage = useCallback(() => {
+    dismissed.current = true
     setIsOpen(false)
   }, [])
+
+  // A bubble is a short remark, not a fixture over the content
+  // (counted from when the mascot is actually on screen)
+  useEffect(() => {
+    if (!enabled || !isOpen) return
+    const timeoutId = window.setTimeout(() => setIsOpen(false), 5500)
+    return () => window.clearTimeout(timeoutId)
+  }, [enabled, isOpen, message])
 
   useEffect(() => {
     if (!enabled) return

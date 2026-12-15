@@ -1,97 +1,89 @@
-import { motion, useReducedMotion } from 'motion/react'
-import { useCallback, useState } from 'react'
+import {
+  motion,
+  useReducedMotion,
+} from 'motion/react'
+import {
+  useCallback,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import accessoryImage from '../../assets/handmade-accecoris.jpg'
+import weavingImage from '../../assets/handmade-anyaman.jpg'
+import batikImage from '../../assets/handmade-batik.jpg'
+import woodImage from '../../assets/handmade-kayu.jpg'
+import ceramicImage from '../../assets/handmade-keramik.jpg'
 import cityPhoto from '../../assets/hero-surabaya.jpg'
-import { products, type CraftProduct } from '../../data/products'
-import { ProductCard } from '../catalog/ProductCard'
-import { Badge } from '../ui/Badge'
-import { Button } from '../ui/Button'
-import { Card } from '../ui/Card'
+import {
+  artisans,
+  craftCategories,
+  formatRupiah,
+  products,
+  type CraftCategory,
+  type CraftProduct,
+} from '../../data/products'
 import { Container } from '../ui/Container'
 import { Reveal } from '../ui/Reveal'
-import { SectionHeading } from '../ui/SectionHeading'
+import { useIntroDone } from '../layout/introState'
 import { mascotMessages } from '../mascot/MascotGuideContext'
 import { TypewriterHeadline } from './TypewriterHeadline'
 
 const heroEase = [0.2, 0.8, 0.2, 1] as const
 
-const categories = [
-  { name: 'Batik', detail: 'Motif penuh cerita', shape: 'batik' },
-  { name: 'Anyaman', detail: 'Rapi dari jemari', shape: 'anyaman' },
-  { name: 'Keramik', detail: 'Bentuk dari tanah', shape: 'keramik' },
-  { name: 'Kayu', detail: 'Hangat dan tahan lama', shape: 'kayu' },
-  { name: 'Aksesori', detail: 'Sentuhan yang personal', shape: 'aksesori' },
+const categoryLook: Record<
+  CraftCategory,
+  { image: string; tint: string; detail: string }
+> = {
+  Batik: { image: batikImage, tint: '#f2967a', detail: 'Motif yang bercerita' },
+  Anyaman: { image: weavingImage, tint: '#e8c46a', detail: 'Rapi dari jemari' },
+  Keramik: { image: ceramicImage, tint: '#6fa8ec', detail: 'Bentuk dari tanah' },
+  Kayu: { image: woodImage, tint: '#c08552', detail: 'Hangat dan tahan lama' },
+  Aksesori: { image: accessoryImage, tint: '#c79ae8', detail: 'Sentuhan personal' },
+}
+
+const lowercase = (value: string) => value.toLocaleLowerCase('id-ID')
+
+const neighborhoods = [
+  ...new Set(artisans.map((artisan) => artisan.neighborhood)),
 ]
 
-const steps = [
-  {
-    number: '01',
-    title: 'Temukan karya',
-    description:
-      'Jelajahi berbagai kerajinan tangan khas Surabaya berdasarkan kategori dan lokasi.',
-    icon: 'search',
-  },
-  {
-    number: '02',
-    title: 'Kenali pengrajinnya',
-    description:
-      'Baca cerita, proses, dan semangat orang-orang di balik setiap karya.',
-    icon: 'story',
-  },
-  {
-    number: '03',
-    title: 'Hubungi langsung',
-    description:
-      'Tanyakan detail atau pesan karya langsung kepada pengrajinnya.',
-    icon: 'connect',
-  },
+const facts = [
+  { value: artisans.length, label: 'pengrajin' },
+  { value: products.length, label: 'karya' },
+  { value: neighborhoods.length, label: 'kecamatan' },
 ]
 
-const heroHighlights = [
-  {
-    title: 'Karya lokal asli',
-    description: 'Dibuat tangan di Surabaya',
-  },
-  {
-    title: 'Langsung ke pengrajin',
-    description: 'Tanpa perantara',
-  },
-  {
-    title: 'Dukung UMKM',
-    description: 'Setiap pembelian berarti',
-  },
-]
+function byId(ids: string[]) {
+  return ids
+    .map((id) => products.find((product) => product.id === id))
+    .filter((product): product is CraftProduct => product !== undefined)
+}
 
-const districtNames = [
-  'Pakal',
-  'Sukomanunggal',
-  'Genteng',
-  'Tambaksari',
-  'Sawahan',
-  'Wonokromo',
-  'Wonocolo',
-  'Rungkut',
-  'Karangpilang',
-]
+const heroProducts = byId([
+  'dewi-saraswati-mangrove',
+  'witrove-tas-tenun',
+  'kawo-lampu',
+])
 
-const craftDistricts = districtNames
-  .map((district) => {
-    const districtProducts = products.filter(
-      (product) => product.artisan.neighborhood === district,
-    )
+// One work from every craft, picked for photos that fill a tall panel
+const casePicks = byId([
+  'dewi-saraswati-sarimbit-sawunggaling',
+  'witrove-topi-pantai',
+  'indopot-vase-bunga-matahari',
+  'kawo-jam',
+  'tenostori-kalung-tembaga',
+])
 
-    return {
-      neighborhood: district,
-      products: districtProducts,
-      artisanCount: new Set(
-        districtProducts.map((product) => product.artisan.id),
-      ).size,
-    }
-  })
-  .filter((district) => district.products.length > 0)
+function countIn(category: CraftCategory) {
+  return products.filter((product) => product.category === category).length
+}
+
+/* ------------------------------------------------------------------ */
 
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion() ?? false
+  // Mounted under the loading intro: hold the entrance until it lifts
+  const introDone = useIntroDone()
   const location = useLocation()
   const [finishedLocationKey, setFinishedLocationKey] = useState('')
   const headlineFinished = finishedLocationKey === location.key
@@ -99,9 +91,22 @@ export function HeroSection() {
     setFinishedLocationKey(location.key)
   }, [location.key])
 
+  const fadeIn = (delay: number) => ({
+    initial: prefersReducedMotion ? false : { opacity: 0, y: 14 },
+    animate:
+      prefersReducedMotion || headlineFinished
+        ? { opacity: 1, y: 0 }
+        : { opacity: 0, y: 14 },
+    transition: {
+      duration: prefersReducedMotion ? 0 : 0.45,
+      delay: prefersReducedMotion ? 0 : delay,
+      ease: heroEase,
+    },
+  })
+
   return (
     <section
-      className="home-hero"
+      className="home-hero hm-hero"
       aria-labelledby="home-hero-title"
       data-mascot-message={mascotMessages.welcome}
     >
@@ -110,71 +115,91 @@ export function HeroSection() {
         src={cityPhoto}
         alt="Bangunan heritage di kawasan Kota Lama Surabaya"
         initial={prefersReducedMotion ? false : { scale: 1.08 }}
-        animate={{ scale: 1 }}
-        transition={{
-          duration: prefersReducedMotion ? 0 : 1.6,
-          ease: heroEase,
-        }}
+        animate={introDone ? { scale: 1 } : undefined}
+        transition={{ duration: prefersReducedMotion ? 0 : 1.6, ease: heroEase }}
       />
-      <div className="home-hero__shade" aria-hidden="true" />
+      <div className="home-hero__shade hm-hero__shade" aria-hidden="true" />
       <div className="home-hero__caustics" aria-hidden="true" />
-      <Container className="home-hero__container">
-        <motion.div
-          className="home-hero__panel"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: prefersReducedMotion ? 0 : 0.35,
-            delay: prefersReducedMotion ? 0 : 0.15,
-            ease: heroEase,
-          }}
-        >
-          <Badge variant="accent">Dari tangan Surabaya</Badge>
-          <h1 id="home-hero-title" aria-label="Setiap karya punya cerita.">
+
+      <Container className="hm-hero__inner">
+        <div className="hm-hero__copy">
+          <p className="hm-eyebrow hm-hero__eyebrow">
+            <span className="hm-pulse" aria-hidden="true" />
+            Dari tangan Surabaya
+          </p>
+          <h1
+            id="home-hero-title"
+            className="hm-hero__title"
+            aria-label="Setiap karya punya cerita."
+          >
             <TypewriterHeadline
               key={location.key}
+              start={introDone}
               onFinished={handleHeadlineFinished}
             />
           </h1>
-          <motion.div
-            className="home-hero__intro"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-            animate={
-              prefersReducedMotion || headlineFinished
-                ? { opacity: 1, y: 0 }
-                : { opacity: 0, y: 12 }
-            }
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.35,
-              ease: heroEase,
-            }}
-          >
-            <p>
-              Temukan kerajinan tangan lokal dan kenali para pengrajin yang
-              membuat Surabaya terus berkarya.
-            </p>
-            <div className="home-hero__actions">
-              <Button to="/kerajinan" size="lg" variant="primary">
-                Jelajahi kerajinan
-              </Button>
-              <Button to="/pengrajin" size="lg" variant="glass">
-                Kenali pengrajin
-              </Button>
-            </div>
+
+          <motion.p className="hm-hero__lead" {...fadeIn(0)}>
+            Temukan kerajinan tangan dari {artisans.length} pengrajin lokal,
+            kenali cerita di baliknya, lalu hubungi pembuatnya langsung.
+          </motion.p>
+
+          <motion.div className="hm-hero__chips" {...fadeIn(0.1)}>
+            {craftCategories.map((category) => (
+              <Link
+                key={category}
+                to={`/kerajinan?kategori=${lowercase(category)}`}
+                viewTransition
+                style={{ '--tint': categoryLook[category].tint } as CSSProperties}
+              >
+                {category}
+              </Link>
+            ))}
           </motion.div>
-          <div className="home-hero__highlights">
-            {heroHighlights.map((highlight) => (
-              <div className="home-hero__highlight" key={highlight.title}>
-                <h2>{highlight.title}</h2>
-                <p>{highlight.description}</p>
+
+          <motion.dl className="hm-hero__facts" {...fadeIn(0.2)}>
+            {facts.map((fact) => (
+              <div key={fact.label}>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
               </div>
             ))}
-          </div>
-        </motion.div>
+          </motion.dl>
+        </div>
+
+        <div className="hm-hero__stack" aria-label="Contoh karya">
+          {heroProducts.map((product, index) => (
+            <motion.div
+              key={product.id}
+              className="hm-polaroid"
+              style={{ '--i': index } as CSSProperties}
+              initial={
+                prefersReducedMotion ? false : { opacity: 0, y: 60, rotate: 0 }
+              }
+              animate={introDone ? { opacity: 1, y: 0 } : undefined}
+              transition={{
+                type: 'spring',
+                stiffness: 90,
+                damping: 16,
+                delay: prefersReducedMotion ? 0 : 0.5 + index * 0.15,
+              }}
+            >
+              <Link to={`/kerajinan/${product.id}`} viewTransition>
+                <img src={product.images[0].src} alt={product.images[0].alt} />
+                <span className="hm-polaroid__caption">
+                  <strong>{product.name}</strong>
+                  <span>
+                    {product.artisan.neighborhood} · {formatRupiah(product.price)}
+                  </span>
+                </span>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
       </Container>
-      <p className="home-hero__caption">
-        Surabaya, kota kita, cerita kita
-      </p>
+
+      <CategoryMarquee />
+
       <div className="home-hero__waterline" aria-hidden="true">
         {['back', 'mid', 'front'].map((layer) => (
           <svg
@@ -191,162 +216,83 @@ export function HeroSection() {
   )
 }
 
-export function ProblemSolutionSection() {
+/* ------------------------------------------------------------------ */
+
+const flowWords = craftCategories.map((category) => ({
+  category,
+  image:
+    products.find((product) => product.category === category)?.images[0].src ??
+    categoryLook[category].image,
+}))
+
+// Craft names drifting along the hero's waterline
+function CategoryMarquee() {
   return (
-    <section
-      className="home-problem section-space"
-      data-mascot-message={mascotMessages.problem}
-    >
-      <Container>
-        <div className="home-problem__grid">
-          <Reveal className="home-problem__heading-reveal">
-            <SectionHeading
-              eyebrow="Karya lokal, jangkauan lebih luas"
-              title="Karya hebat seharusnya mudah ditemukan."
-              description="Banyak pengrajin punya karya berkualitas, tetapi akses ke pasar dan ruang untuk menceritakan prosesnya masih terbatas."
-            />
-          </Reveal>
-          <div className="home-problem__points">
-            <Reveal
-              className="card home-problem__point"
-              delay={0.06}
-              scale={0.96}
+    <div className="hm-marquee" aria-hidden="true">
+      <div className="hm-marquee__track">
+        {[0, 1, 2, 3].flatMap((round) =>
+          flowWords.map(({ category, image }) => (
+            <span
+              key={`${round}-${category}`}
+              className="hm-marquee__word"
+              style={{ '--tint': categoryLook[category].tint } as CSSProperties}
             >
-              <span className="home-problem__number">01</span>
-              <div>
-                <h3>Sulit menjangkau pembeli baru</h3>
-                <p>
-                  Promosi sering hanya berputar di lingkaran sekitar, sementara
-                  calon pembeli belum tahu karya mereka ada.
-                </p>
-              </div>
-            </Reveal>
-            <Reveal
-              className="card home-problem__point"
-              delay={0.12}
-              scale={0.96}
-            >
-              <span className="home-problem__number">02</span>
-              <div>
-                <h3>Cerita di balik karya tak terlihat</h3>
-                <p>
-                  Proses, keterampilan, dan identitas lokal adalah bagian dari
-                  nilai karya—dan layak untuk dikenal.
-                </p>
-              </div>
-            </Reveal>
-            <p className="home-problem__answer">
-              SuroCraft mempertemukan karya, cerita, dan pembeli dalam satu ruang.
-            </p>
-          </div>
-        </div>
-      </Container>
-    </section>
+              <img src={image} alt="" loading="lazy" />
+              {category}
+            </span>
+          )),
+        )}
+      </div>
+    </div>
   )
 }
 
-export function HowItWorksSection() {
-  return (
-    <section
-      className="home-how section-space"
-      data-mascot-message={mascotMessages.explore}
-    >
-      <Container>
-        <Reveal>
-          <SectionHeading
-            align="center"
-            eyebrow="Semudah itu"
-            title="Dari rasa ingin tahu, jadi dukungan nyata."
-            description="Tiga langkah untuk menemukan karya lokal dan terhubung langsung dengan pembuatnya."
-          />
-        </Reveal>
-        <div className="home-how__grid">
-          {steps.map((step, index) => (
-            <Reveal
-              className="card home-how__card"
-              delay={index * 0.07}
-              scale={0.96}
-              key={step.number}
-            >
-              <span className="home-how__number">{step.number}</span>
-              <span className="home-how__ornament" aria-hidden="true">
-                {step.icon === 'search' && (
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <circle cx="10.8" cy="10.8" r="6.3" />
-                    <path d="m15.4 15.4 4.1 4.1" />
-                  </svg>
-                )}
-                {step.icon === 'story' && (
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M5 5.8h14a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2h-7l-4.5 2v-2H5a2 2 0 0 1-2-2V7.8a2 2 0 0 1 2-2Z" />
-                    <path d="M8 10h8M8 13.5h5" />
-                  </svg>
-                )}
-                {step.icon === 'connect' && (
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M8.2 15.8 6.7 17.3a3 3 0 0 1-4.2-4.2l4-4a3 3 0 0 1 4.2 0" />
-                    <path d="m15.8 8.2 1.5-1.5a3 3 0 0 1 4.2 4.2l-4 4a3 3 0 0 1-4.2 0" />
-                    <path d="m8.5 15.5 7-7" />
-                  </svg>
-                )}
-              </span>
-              <h3>{step.title}</h3>
-              <p>{step.description}</p>
-            </Reveal>
-          ))}
-        </div>
-      </Container>
-    </section>
-  )
-}
+/* ------------------------------------------------------------------ */
 
 export function CategoriesSection() {
   return (
     <section
-      className="home-categories section-space"
+      className="hm-section"
       data-mascot-message={mascotMessages.categories}
     >
       <Container>
-        <div className="home-categories__heading">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Dibuat dengan rasa"
-              title="Temukan karya yang terasa dekat."
-              description="Setiap bahan punya karakter, setiap tangan punya cara bercerita."
-            />
-          </Reveal>
-          <Button to="/kerajinan" variant="ghost">
-            Lihat semua kategori <span aria-hidden="true">↗</span>
-          </Button>
-        </div>
-        <div className="home-categories__grid">
-          {categories.map((category, index) => (
+        <Reveal className="hm-head hm-head--row">
+          <div>
+            <p className="hm-eyebrow">Lima jenis kerajinan</p>
+            <h2 className="hm-title">Mau menyelam ke mana dulu?</h2>
+          </div>
+          <Link className="hm-link" to="/kerajinan" viewTransition>
+            Semua karya <span aria-hidden="true">→</span>
+          </Link>
+        </Reveal>
+
+        <div className="hm-bento">
+          {craftCategories.map((category, index) => (
             <Reveal
-              className="home-category-reveal"
-              delay={index * 0.07}
-              scale={0.96}
-              key={category.name}
+              key={category}
+              className="hm-bento__cell"
+              delay={index * 0.06}
+              scale={0.97}
             >
-              <Link viewTransition
-                aria-label={`Jelajahi kerajinan ${category.name}`}
-                className="home-category-link"
-                to={`/kerajinan?kategori=${encodeURIComponent(category.name.toLowerCase())}`}
+              <Link
+                to={`/kerajinan?kategori=${lowercase(category)}`}
+                viewTransition
+                className="hm-tile"
+                style={
+                  {
+                    '--tint': categoryLook[category].tint,
+                    '--image': `url("${categoryLook[category].image}")`,
+                  } as CSSProperties
+                }
               >
-                <Card
-                  className={`home-category home-category--${category.shape}`}
-                >
-                  <div className="home-category__art" aria-hidden="true">
-                    <span>{String(index + 1).padStart(2, '0')}</span>
-                    <i />
-                  </div>
-                  <div className="home-category__copy">
-                    <h3>{category.name}</h3>
-                    <p>{category.detail}</p>
-                  </div>
-                  <span className="home-category__arrow" aria-hidden="true">
-                    ↗
-                  </span>
-                </Card>
+                <span className="hm-tile__count">{countIn(category)} karya</span>
+                <span className="hm-tile__text">
+                  <strong>{category}</strong>
+                  <span>{categoryLook[category].detail}</span>
+                </span>
+                <span className="hm-tile__arrow" aria-hidden="true">
+                  ↗
+                </span>
               </Link>
             </Reveal>
           ))}
@@ -356,281 +302,216 @@ export function CategoriesSection() {
   )
 }
 
-export function ArtisanStorySection() {
-  const [selectedNeighborhood, setSelectedNeighborhood] = useState('Wonocolo')
-  const prefersReducedMotion = useReducedMotion() ?? false
-  const selectedDistrict = craftDistricts.find(
-    (district) => district.neighborhood === selectedNeighborhood,
-  )
+/* ------------------------------------------------------------------ */
 
-  if (!selectedDistrict) return null
-  const featuredProducts = selectedDistrict.products.reduce<CraftProduct[]>(
-    (featured, product) => {
-      const makerAlreadyFeatured = featured.some(
-        (featuredProduct) =>
-          featuredProduct.artisan.id === product.artisan.id,
-      )
-
-      if (
-        featured.length < 2 &&
-        (!makerAlreadyFeatured || selectedDistrict.artisanCount === 1)
-      ) {
-        featured.push(product)
-      }
-
-      return featured
-    },
-    [],
-  )
-  const featuredWork = featuredProducts[0]
-  if (!featuredWork) return null
-  const featuredArtisan = featuredWork.artisan
-  const otherFeaturedProducts = featuredProducts.slice(1)
-
-  const selectedDistrictNumber = String(
-    craftDistricts.findIndex(
-      (district) => district.neighborhood === selectedNeighborhood,
-    ) + 1,
-  ).padStart(2, '0')
-  const neighborhoodSlug = selectedNeighborhood.toLocaleLowerCase('id-ID')
+export function FeaturedSection() {
+  const [active, setActive] = useState(0)
 
   return (
     <section
-      className="home-story home-atlas section-space"
-      id="cerita-pengrajin"
-      data-mascot-message={mascotMessages.story}
+      className="hm-section hm-case-section"
+      data-mascot-message={mascotMessages.explore}
     >
       <Container>
-        <div className="home-atlas__heading">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Jejak Cerita"
-              title="Setiap area menyimpan cerita."
-              description="Pilih kecamatan, kenali pengrajinnya, lalu temukan karya yang lahir dari tangan mereka."
-            />
-          </Reveal>
-          <span className="home-atlas__index" aria-hidden="true">
-            SURABAYA
-            <br />
-            {String(craftDistricts.length).padStart(2, '0')} AREA
-          </span>
-        </div>
+        <Reveal className="hm-head hm-head--row">
+          <div>
+            <p className="hm-eyebrow">Etalase karya</p>
+            <h2 className="hm-title">Satu karya dari tiap jenis kerajinan.</h2>
+          </div>
+          <Link className="hm-link" to="/kerajinan" viewTransition>
+            Semua {products.length} karya <span aria-hidden="true">→</span>
+          </Link>
+        </Reveal>
 
-        <div className="home-atlas__content">
-          <nav
-            aria-label="Pilih kecamatan untuk melihat cerita pengrajin"
-            className="home-atlas__district-nav"
-          >
-            {craftDistricts.map((district, index) => (
-              <button
-                aria-label={`${district.neighborhood}, ${district.products.length} karya, ${district.artisanCount} pengrajin`}
-                aria-pressed={selectedNeighborhood === district.neighborhood}
-                className={`home-atlas__district-button${
-                  selectedNeighborhood === district.neighborhood
-                    ? ' home-atlas__district-button--active'
-                    : ''
-                }`}
-                key={district.neighborhood}
-                onClick={() => setSelectedNeighborhood(district.neighborhood)}
-                type="button"
-              >
-                <span className="home-atlas__district-number">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span className="home-atlas__district-name">
-                  {district.neighborhood}
-                </span>
-                <span className="home-atlas__district-count">
-                  {district.products.length} karya
-                </span>
-              </button>
-            ))}
-          </nav>
-
-          <Card className="home-atlas__story-card">
-            <motion.div
-              aria-live="polite"
-              className="home-atlas__story-feature"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-              key={selectedNeighborhood}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: prefersReducedMotion ? 0 : 0.32,
-                ease: heroEase,
-              }}
-            >
-              <Link viewTransition
-                aria-label={`Lihat ${featuredWork.name}`}
-                className="home-atlas__story-art"
-                to={`/kerajinan/${featuredWork.id}`}
+        <Reveal className="hm-case">
+          {casePicks.map((product, index) => {
+            const isActive = index === active
+            const infoId = `hm-case-${product.id}`
+            const category = product.category
+            const hidden = isActive ? undefined : -1
+            return (
+              <article
+                key={product.id}
+                className="hm-case__panel"
+                data-active={isActive || undefined}
+                style={
+                  { '--tint': categoryLook[category].tint } as CSSProperties
+                }
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse') setActive(index)
+                }}
               >
                 <img
+                  className="hm-case__photo"
+                  src={product.images[0].src}
                   alt=""
-                  decoding="async"
                   loading="lazy"
-                  src={featuredWork.images[0].src}
                 />
-                <span className="home-atlas__story-art-caption">
-                  <span>{featuredWork.category}</span>
-                  <strong>{featuredWork.name}</strong>
-                </span>
-              </Link>
-              <div className="home-atlas__story-copy">
-                <div className="home-atlas__story-meta">
-                  <span>
-                    CERITA AREA {selectedDistrictNumber} /{' '}
-                    {String(craftDistricts.length).padStart(2, '0')}
+                <span className="hm-case__shade" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  className="hm-case__trigger"
+                  aria-expanded={isActive}
+                  aria-controls={infoId}
+                  onClick={() => setActive(index)}
+                  onFocus={() => setActive(index)}
+                >
+                  <span className="hm-case__num" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
                   </span>
-                  <Badge variant="neutral">
-                    {selectedDistrict.products.length} karya
-                  </Badge>
-                </div>
-                <p className="home-atlas__eyebrow">
-                  Dari kecamatan {selectedNeighborhood}
-                </p>
-                <h3>{featuredArtisan.name}</h3>
-                <blockquote>{featuredArtisan.story}</blockquote>
-                <div className="home-atlas__story-byline">
-                  <img
-                    alt=""
-                    decoding="async"
-                    loading="lazy"
-                    src={featuredArtisan.logo}
-                  />
-                  <span>
-                    <strong>
-                      {selectedDistrict.artisanCount} pengrajin lokal
-                    </strong>
-                    <span>{selectedNeighborhood}, Surabaya</span>
-                  </span>
-                  <Button
-                    to={`/pengrajin/${featuredArtisan.id}`}
-                    size="sm"
-                    variant="ghost"
+                  <span className="hm-case__cat">{category}</span>
+                </button>
+
+                <div className="hm-case__info" id={infoId}>
+                  <Link
+                    className="hm-case__maker"
+                    to={`/pengrajin/${product.artisan.id}`}
+                    viewTransition
+                    tabIndex={hidden}
                   >
-                    Kenali <span aria-hidden="true">↗</span>
-                  </Button>
+                    <img src={product.artisan.logo} alt="" />
+                    {product.artisan.name}
+                  </Link>
+                  <h3 className="hm-case__name">
+                    <Link
+                      to={`/kerajinan/${product.id}`}
+                      viewTransition
+                      tabIndex={hidden}
+                    >
+                      {product.name}
+                    </Link>
+                  </h3>
+                  <p className="hm-case__desc">{product.description}</p>
+                  <div className="hm-case__foot">
+                    <strong className="hm-case__price">
+                      {formatRupiah(product.price)}
+                    </strong>
+                    <Link
+                      className="hm-case__more"
+                      to={`/kerajinan?kategori=${lowercase(category)}`}
+                      viewTransition
+                      tabIndex={hidden}
+                    >
+                      {countIn(category)} karya {lowercase(category)}{' '}
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-
-            <div className="home-atlas__works">
-              <div className="home-atlas__works-heading">
-                <div>
-                  <p className="home-atlas__eyebrow">Dibuat di sekitar kita</p>
-                  <h4>Jelajahi karya {selectedNeighborhood}</h4>
-                </div>
-                <Button
-                  to={`/kerajinan?kecamatan=${encodeURIComponent(neighborhoodSlug)}`}
-                  size="sm"
-                  variant="outline"
-                >
-                  Lihat semua <span aria-hidden="true">↗</span>
-                </Button>
-              </div>
-              {otherFeaturedProducts.length > 0 && (
-                <div
-                  aria-label={`Karya lainnya dari kecamatan ${selectedNeighborhood}`}
-                  className="home-atlas__collection-grid"
-                  role="group"
-                >
-                  {otherFeaturedProducts.map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
-                </div>
-              )}
-            </div>
-          </Card>
-        </div>
-        <p className="home-atlas__disclaimer">
-          Informasi pengrajin dan produk ditampilkan sebagai ilustrasi.
-        </p>
+              </article>
+            )
+          })}
+        </Reveal>
       </Container>
     </section>
   )
 }
 
-export function ImpactSection() {
+/* ------------------------------------------------------------------ */
+
+const whySteps = [
+  {
+    title: 'Temukan',
+    text: 'Telusuri karya per kategori, kecamatan, atau harga.',
+  },
+  {
+    title: 'Kenali',
+    text: 'Baca cerita pengrajin dan proses di balik karyanya.',
+  },
+  {
+    title: 'Hubungi langsung',
+    text: 'Datangi workshop atau sapa pengrajinnya, tanpa perantara.',
+  },
+]
+
+export function WhySection() {
   return (
-    <section
-      className="home-impact section-space"
-      data-mascot-message={mascotMessages.impact}
-    >
+    <section className="hm-section" data-mascot-message={mascotMessages.problem}>
       <Container>
-        <div className="home-impact__inner">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Karya tumbuh, hidup ikut tumbuh"
-              title="Ketika usaha lokal berkembang, lebih banyak peluang ikut terbuka."
-              description="SuroCraft mendukung semangat SDG 8: pekerjaan layak dan pertumbuhan ekonomi yang inklusif."
-            />
-          </Reveal>
-          <div className="home-impact__stats">
-            <Reveal
-              className="card home-impact__stat"
-              delay={0.06}
-              scale={0.96}
-            >
-              <span className="home-impact__value">24</span>
-              <span className="home-impact__label">UMKM bergabung</span>
-            </Reveal>
-            <Reveal
-              className="card home-impact__stat"
-              delay={0.12}
-              scale={0.96}
-            >
-              <span className="home-impact__value">5</span>
-              <span className="home-impact__label">Kategori kerajinan</span>
-            </Reveal>
-            <Reveal
-              className="card home-impact__stat"
-              delay={0.18}
-              scale={0.96}
-            >
-              <span className="home-impact__value">11</span>
-              <span className="home-impact__label">Kecamatan terjangkau</span>
-            </Reveal>
-            <p className="home-impact__disclaimer">
-              Data ilustrasi untuk konsep.
+        <div className="hm-why">
+          <Reveal className="hm-why__intro">
+            <p className="hm-eyebrow">Kenapa SuroCraft</p>
+            <h2 className="hm-title">Karyanya bagus. Sayang kalau tidak terlihat.</h2>
+            <p className="hm-lead">
+              Banyak pengrajin Surabaya berkarya dari rumah dan gang kampung.
+              SuroCraft mengumpulkan karya, cerita, dan lokasi mereka di satu
+              tempat, supaya pembeli bisa menemukan dan mendukungnya langsung.
             </p>
-          </div>
+            <Link className="hm-link" to="/tentang" viewTransition>
+              Baca cerita SuroCraft <span aria-hidden="true">→</span>
+            </Link>
+          </Reveal>
+          <ol className="hm-why__steps">
+            {whySteps.map((step, index) => (
+              <li key={step.title}>
+                <Reveal className="hm-why__step" delay={index * 0.08}>
+                  <span className="hm-why__number" aria-hidden="true">
+                    0{index + 1}
+                  </span>
+                  <div>
+                    <h3>{step.title}</h3>
+                    <p>{step.text}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
         </div>
       </Container>
     </section>
   )
 }
+
+/* ------------------------------------------------------------------ */
 
 export function ClosingCtaSection() {
   return (
     <section
-      className="home-cta section-space"
+      className="hm-section"
       data-mascot-message={mascotMessages.closing}
+      // The CTA cards run to the right edge, under the mascot's bubble
+      data-mascot-quiet
     >
       <Container>
-        <div className="home-cta__panel">
-          <span className="home-cta__spark" aria-hidden="true">
-            ✳
-          </span>
-          <Reveal>
-            <SectionHeading
-              align="center"
-              eyebrow="Kota ini penuh karya"
-              title="Mari bawa cerita Surabaya lebih jauh."
-              description="Mulai dari menemukan karya istimewa, sampai memperkenalkan usaha kerajinanmu kepada lebih banyak orang."
-            />
-          </Reveal>
-          <div className="home-cta__actions">
-            <Button to="/kerajinan" size="lg">
-              Temukan kerajinan
-            </Button>
-            <Button to="/daftar" size="lg" variant="outline">
-              Daftarkan UMKM
-            </Button>
+        <Reveal className="hm-impact">
+          <div className="hm-impact__badge" aria-hidden="true">
+            <span>SDG</span>
+            <strong>8</strong>
           </div>
-          <Link viewTransition className="home-cta__text-link" to="/tentang">
-            Kenali misi SuroCraft <span aria-hidden="true">→</span>
-          </Link>
+          <p>
+            Setiap kunjungan ke toko pengrajin adalah pemasukan yang langsung
+            sampai ke pembuatnya. SuroCraft sejalan dengan SDG 8: pekerjaan
+            layak dan pertumbuhan ekonomi.
+          </p>
+        </Reveal>
+
+        <div className="hm-cta">
+          <Reveal className="hm-cta__card">
+            <p className="hm-eyebrow">Untuk pembeli</p>
+            <h2>Cari hadiah yang punya cerita?</h2>
+            <Link
+              className="button button--primary button--lg"
+              to="/kerajinan"
+              viewTransition
+            >
+              Jelajahi kerajinan
+            </Link>
+          </Reveal>
+          <Reveal className="hm-cta__card hm-cta__card--coral" delay={0.08}>
+            <p className="hm-eyebrow">Untuk pengrajin</p>
+            <h2>Punya usaha kerajinan di Surabaya?</h2>
+            <Link
+              className="button button--accent button--lg"
+              to="/daftar"
+              viewTransition
+            >
+              Daftarkan usaha
+            </Link>
+          </Reveal>
         </div>
+        <p className="hm-note">
+          Data produk dan pengrajin ditampilkan sebagai ilustrasi.
+        </p>
       </Container>
     </section>
   )

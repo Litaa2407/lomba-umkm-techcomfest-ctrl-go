@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from 'react'
-import mascotImage from '../../assets/Maskot-SuroCraft.png'
+import mascotImage from '../../assets/maskot-surocraft.webp'
 
 const ease = [0.2, 0.8, 0.2, 1] as const
 const TITLE = 'SuroCraft'.split('')
@@ -92,11 +92,18 @@ type PageIntroOverlayProps = {
 export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
   const [isVisible, setIsVisible] = useState(true)
+  // Set a frame before the exit, so the curtain slides as one plain layer
+  const [isLeaving, setIsLeaving] = useState(false)
   const fillRef = useRef<HTMLDivElement>(null)
   const labelRef = useRef<HTMLSpanElement>(null)
   const hide = useCallback(() => {
-    setIsVisible(false)
-    onFinish?.()
+    setIsLeaving(true)
+    requestAnimationFrame(() => {
+      setIsVisible(false)
+      // Let the curtain start moving on a quiet frame before the page
+      // underneath begins its own entrance
+      window.setTimeout(() => onFinish?.(), 160)
+    })
   }, [onFinish])
 
   useLoadProgress(
@@ -120,7 +127,7 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
       {isVisible && (
         <motion.div
           aria-label="Memuat SuroCraft"
-          className="page-intro"
+          className={`page-intro${isLeaving ? ' page-intro--leaving' : ''}`}
           exit={
             prefersReducedMotion
               ? { opacity: 0, transition: { duration: 0.2 } }

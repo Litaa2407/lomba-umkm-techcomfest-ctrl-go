@@ -7,8 +7,12 @@ import { formatRupiah, type CraftProduct } from '../../data/products'
 import { Badge } from '../ui/Badge'
 import { Card } from '../ui/Card'
 import {
+  isClickedProduct,
   isLastViewedProduct,
+  isMakerJump,
   productPhotoTransitionName,
+  rememberClickedProduct,
+  rememberMakerJump,
 } from './productTransition'
 
 type ProductCardProps = {
@@ -22,14 +26,25 @@ export function ProductCard({ product }: ProductCardProps) {
   const { pathname } = useLocation()
   const isOpening = useViewTransitionState(detailPath)
   const isArrivingHere = useViewTransitionState(pathname)
+  // Opening: only the card that was clicked (Back to a product page also
+  // "opens" it, and then no card should fly up from further down).
+  // Arriving: the card of the product just viewed, except on the artisan's
+  // page reached through the "Dibuat oleh" link, where the logo morphs.
+  const cameThroughMaker =
+    pathname.startsWith('/pengrajin/') && isMakerJump(product.artisan.id)
   const takesPartInTransition =
-    isOpening || (isArrivingHere && isLastViewedProduct(product.id))
+    (isOpening && isClickedProduct(product.id)) ||
+    (isArrivingHere && isLastViewedProduct(product.id) && !cameThroughMaker)
 
   return (
     <Card className={`product-card product-card--${categorySlug}`}>
       <Link viewTransition
         className="product-card__link"
         to={detailPath}
+        onClick={() => {
+          rememberClickedProduct(product.id)
+          rememberMakerJump(null)
+        }}
         aria-label={`Lihat ${product.name}, dibuat oleh ${product.artisan.name}`}
       >
         <div className="product-card__media">
@@ -57,7 +72,16 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           </div>
           <p className="product-card__artisan">
-            Dibuat oleh <strong>{product.artisan.name}</strong>
+            <img
+              alt=""
+              className="product-card__maker"
+              decoding="async"
+              loading="lazy"
+              src={product.artisan.logo}
+            />
+            <span>
+              Dibuat oleh <strong>{product.artisan.name}</strong>
+            </span>
           </p>
           <div className="product-card__footer">
             <span className="product-card__price">

@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
-import suroCraftLogo from '../../assets/Logo SuroCraft.png'
+import suroCraftLogo from '../../assets/logo-surocraft.webp'
 import { Button } from '../ui/Button'
 import { Container } from '../ui/Container'
 
 export function Footer() {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" data-mascot-quiet>
       <Container>
         <div className="footer__main">
           <div className="footer__intro">

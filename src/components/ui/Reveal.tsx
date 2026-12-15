@@ -1,5 +1,6 @@
-import { motion, useReducedMotion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { motion, useInView, useReducedMotion } from 'motion/react'
+import { useRef, type ReactNode } from 'react'
+import { useIntroDone } from '../layout/introState'
 
 type RevealProps = {
   children: ReactNode
@@ -19,20 +20,25 @@ export function Reveal({
   'data-mascot-message': mascotMessage,
 }: RevealProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
+  const introDone = useIntroDone()
+  const ref = useRef<HTMLDivElement>(null)
+  const inView = useInView(ref, {
+    once: true,
+    amount: 0.15,
+    margin: '0px 0px -8% 0px',
+  })
+  // Not while the loading intro still covers the page
+  const shown = inView && introDone
 
   return (
     <motion.div
+      ref={ref}
       className={className}
       data-mascot-message={mascotMessage}
       initial={
         prefersReducedMotion ? false : { opacity: 0, y, scale }
       }
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{
-        once: true,
-        amount: 0.15,
-        margin: '0px 0px -8% 0px',
-      }}
+      animate={shown ? { opacity: 1, y: 0, scale: 1 } : undefined}
       transition={{
         duration: prefersReducedMotion ? 0 : 0.8,
         delay: prefersReducedMotion ? 0 : delay,

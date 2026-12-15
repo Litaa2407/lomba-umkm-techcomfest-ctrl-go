@@ -165,17 +165,25 @@ function colorAt(progress: number): RGB {
 export default function DeepSeaBackground({
   beam = true,
   baseDepth = 0,
+  paused = false,
 }: {
   beam?: boolean
   // 0 = surface, 1 = seabed: where this page starts before any scrolling
   baseDepth?: number
+  // True while something opaque (the loading intro) covers the whole screen
+  paused?: boolean
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const baseDepthRef = useRef(baseDepth)
+  const pausedRef = useRef(paused)
 
   useEffect(() => {
     baseDepthRef.current = baseDepth
   }, [baseDepth])
+
+  useEffect(() => {
+    pausedRef.current = paused
+  }, [paused])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -202,6 +210,7 @@ export default function DeepSeaBackground({
     let shark: Shark | null = null
     let lastTime = performance.now()
     let depth = -1
+    let drawnOnce = false
 
     const measure = () => {
       maxScroll = Math.max(
@@ -244,6 +253,12 @@ export default function DeepSeaBackground({
 
     const draw = (now: number) => {
       frameId = requestAnimationFrame(draw)
+      // Hidden: skip the work, but keep one frame ready for the reveal
+      if (pausedRef.current && drawnOnce) {
+        lastTime = now
+        return
+      }
+      drawnOnce = true
       const time = now / 1000
       const scrollY = window.scrollY
       const dt = Math.min(0.05, (now - lastTime) / 1000)

@@ -14,7 +14,8 @@ export function MascotSpeechBubble({
   const prefersReducedMotion = useReducedMotion() ?? false
 
   return (
-    <AnimatePresence initial={false}>
+    // One bubble at a time: the old one leaves before the next appears
+    <AnimatePresence initial={false} mode="wait">
       {isOpen && (
         <motion.div
           animate={{ opacity: 1, y: 0 }}

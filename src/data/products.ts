@@ -1,4 +1,4 @@
-import aksesorisTenostoriLogo from '../assets/Aksesoris Tenostori.jpg'
+import aksesorisTenostoriLogo from '../assets/aksesoris-tenostori.webp'
 import araraLogo from '../assets/Arara Art, Ethnic Accessories.jpg'
 import batikPenelehLogo from '../assets/Batik Tulis Peneleh.jpeg'
 import chuellyLogo from "../assets/Chuelly's Handcraft.jpg"

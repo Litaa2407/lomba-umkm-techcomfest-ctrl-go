@@ -1,26 +1,142 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useParams,
+  useViewTransitionState,
+} from 'react-router-dom'
 import { ProductCard } from '../components/catalog/ProductCard'
 import {
+  artisanLogoTransitionName,
+  isMakerJump,
   productPhotoTransitionName,
+  rememberClickedProduct,
+  rememberMakerJump,
   rememberViewedProduct,
 } from '../components/catalog/productTransition'
-import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Container } from '../components/ui/Container'
-import { SectionHeading } from '../components/ui/SectionHeading'
-import { formatRupiah, products } from '../data/products'
+import { Reveal } from '../components/ui/Reveal'
+import { craftProcesses } from '../data/artisanStories'
+import {
+  formatRupiah,
+  products,
+  type CraftCategory,
+  type CraftProduct,
+} from '../data/products'
+
+const categoryTint: Record<CraftCategory, string> = {
+  Batik: '#f2967a',
+  Anyaman: '#e8c46a',
+  Keramik: '#6fa8ec',
+  Kayu: '#c08552',
+  Aksesori: '#c79ae8',
+}
+
+function whatsappLink(product: CraftProduct) {
+  const number = product.artisan.whatsappNumber
+  const isValid = /^628\d{8,11}$/.test(number) && !number.startsWith('628000')
+  if (!isValid) return ''
+  const message = `Halo ${product.artisan.name}, saya melihat "${product.name}" di SuroCraft. Apakah karya ini masih tersedia?`
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`
+}
+
+function mapEmbedUrl(product: CraftProduct) {
+  const query = new URL(product.gmaps_url).searchParams.get('query')
+  return query
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=16&ie=UTF8&iwloc=&output=embed&hl=id`
+    : ''
+}
+
+function ShareButton({ product }: { product: CraftProduct }) {
+  const [copied, setCopied] = useState(false)
+
+  async function share() {
+    const url = window.location.href
+    const title = `${product.name} · SuroCraft`
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url })
+      } catch {
+        // Closing the share sheet is not an error worth showing
+      }
+      return
+    }
+
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2200)
+    } catch {
+      window.prompt('Salin tautan ini:', url)
+    }
+  }
+
+  return (
+    <button type="button" className="pd-icon-button" onClick={share}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+      </svg>
+      <span aria-live="polite">{copied ? 'Tautan disalin' : 'Bagikan'}</span>
+    </button>
+  )
+}
 
 export function ProductDetailPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const reduceMotion = useReducedMotion()
   const product = products.find((item) => item.id === id)
+  const navigationType = useNavigationType()
+  const artisanPath = `/pengrajin/${product?.artisan.id ?? ''}`
+  // A transition to or from the artisan's page (useViewTransitionState
+  // covers both directions), reached through one of this page's artisan
+  // links: the maker logo morphs into the artisan's logo, and the product
+  // photo stays out of it, as that page has no matching photo.
+  const involvesArtisanPage = useViewTransitionState(artisanPath)
+  const morphsLogo =
+    involvesArtisanPage && Boolean(product && isMakerJump(product.artisan.id))
   const [activeImageIndex, setActiveImageIndex] = useState(0)
+  const [zoomed, setZoomed] = useState(false)
+  const actionsRef = useRef<HTMLDivElement>(null)
+  // The bottom bar on phones only shows once the main buttons scroll away
+  const [actionsVisible, setActionsVisible] = useState(true)
+
+  useEffect(() => {
+    const actions = actionsRef.current
+    if (!actions) return
+    const observer = new IntersectionObserver(([entry]) =>
+      setActionsVisible(entry.isIntersecting),
+    )
+    observer.observe(actions)
+    return () => observer.disconnect()
+  }, [id])
 
   // So the matching card can morph the photo back on the way out
   useEffect(() => {
     if (product) rememberViewedProduct(product.id)
+    rememberClickedProduct(null)
   }, [product])
+
+  // A fresh visit (not Back) forgets an earlier jump to an artisan page
+  useEffect(() => {
+    if (navigationType !== 'POP') rememberMakerJump(null)
+  }, [id, navigationType])
+
+  useEffect(() => {
+    if (!zoomed) return
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setZoomed(false)
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [zoomed])
 
   if (!product) {
     return (
@@ -35,67 +151,125 @@ export function ProductDetailPage() {
     )
   }
 
-  const activeImage =
-    product.images[activeImageIndex] ?? product.images[0]
-  const relatedProducts = products
+  const { artisan } = product
+  const activeImage = product.images[activeImageIndex] ?? product.images[0]
+  const tint = categoryTint[product.category]
+  const whatsappUrl = whatsappLink(product)
+  const embedUrl = mapEmbedUrl(product)
+  const process = craftProcesses[product.category]
+  const fromSameArtisan = products
+    .filter((item) => item.artisan.id === artisan.id && item.id !== product.id)
+    .slice(0, 4)
+  const similar = products
     .filter(
-      (item) => item.category === product.category && item.id !== product.id,
+      (item) =>
+        item.category === product.category && item.artisan.id !== artisan.id,
     )
-    .slice(0, 3)
-  const message = `Halo, saya tertarik dengan ${product.name}. Apakah karya ini masih tersedia?`
-  const whatsappNumber = product.artisan.whatsappNumber
-  const hasValidWhatsapp =
-    /^628\d{8,11}$/.test(whatsappNumber) &&
-    !whatsappNumber.startsWith('628000')
-  const whatsappUrl = hasValidWhatsapp
-    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`
-    : ''
-  const googleMapsQuery = new URL(product.gmaps_url).searchParams.get(
-    'query',
-  )
-  const googleMapsEmbedUrl = googleMapsQuery
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(googleMapsQuery)}&t=&z=16&ie=UTF8&iwloc=&output=embed&hl=id`
-    : ''
+    .slice(0, 4)
+  const canGoBack = location.key !== 'default'
+
+  const primaryAction = whatsappUrl
+    ? { href: whatsappUrl, label: 'Tanya via WhatsApp' }
+    : { href: product.gmaps_url, label: 'Kunjungi workshop' }
+
+  const steps = [
+    whatsappUrl
+      ? {
+          title: 'Sapa pengrajinnya',
+          text: 'Tanyakan ketersediaan, ukuran, warna, atau pesanan khusus lewat WhatsApp.',
+        }
+      : {
+          title: 'Cek jam buka',
+          text: `Workshop buka ${artisan.operatingHours.replace(/\.$/, '')}. Kontak langsung pengrajin segera menyusul.`,
+        },
+    {
+      title: 'Datang atau pesan',
+      text: `Lihat karyanya langsung di ${artisan.area}, ${artisan.neighborhood}, atau minta dikirim bila pengrajin melayani.`,
+    },
+    {
+      title: 'Bayar ke pengrajin',
+      text: 'Pembayaran langsung ke pembuatnya. SuroCraft tidak memotong komisi.',
+    },
+  ]
 
   return (
-    <div className="product-detail-page">
+    <div
+      className="pd"
+      style={{ '--tint': tint } as CSSProperties}
+    >
       <Container>
-        <nav className="product-breadcrumb" aria-label="Breadcrumb">
-          <Link viewTransition to="/">Beranda</Link>
-          <span aria-hidden="true">/</span>
-          <Link viewTransition to="/kerajinan">Kerajinan</Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{product.name}</span>
-        </nav>
+        <div className="pd-top">
+          {canGoBack ? (
+            <button
+              type="button"
+              className="pd-back"
+              onClick={() => navigate(-1)}
+            >
+              <span aria-hidden="true">←</span> Kembali
+            </button>
+          ) : (
+            <Link className="pd-back" to="/kerajinan" viewTransition>
+              <span aria-hidden="true">←</span> Katalog
+            </Link>
+          )}
+          <nav className="pd-crumbs" aria-label="Breadcrumb">
+            <Link viewTransition to="/">Beranda</Link>
+            <span aria-hidden="true">/</span>
+            <Link viewTransition to="/kerajinan">Kerajinan</Link>
+            <span aria-hidden="true">/</span>
+            <Link
+              viewTransition
+              to={`/kerajinan?kategori=${product.category.toLocaleLowerCase('id-ID')}`}
+            >
+              {product.category}
+            </Link>
+          </nav>
+        </div>
 
-        <div className="product-detail">
-          <div className="product-detail__gallery">
-            <Card className="product-detail__image-card">
-              <img
-                alt={activeImage.alt}
-                className="product-detail__image"
-                src={activeImage.src}
-                style={{
-                  viewTransitionName: productPhotoTransitionName(product.id),
-                }}
-              />
-              <p className="product-detail__image-note">
-                Foto ilustrasi proses kerajinan.
-              </p>
-            </Card>
-            {product.images.length > 1 && (
-              <div
-                className="product-detail__thumbnails"
-                aria-label="Pilih foto produk"
+        <div className="pd-hero">
+          <div className="pd-gallery">
+            <div className="pd-photo">
+              <span className="pd-photo__glow" aria-hidden="true" />
+              <button
+                type="button"
+                className="pd-photo__frame"
+                onClick={() => setZoomed(true)}
+                aria-label={`Perbesar foto ${product.name}`}
               >
+                <img
+                  alt={activeImage.alt}
+                  className="pd-photo__image"
+                  src={activeImage.src}
+                  style={{
+                    viewTransitionName: morphsLogo
+                      ? undefined
+                      : productPhotoTransitionName(product.id),
+                  }}
+                />
+                <span className="pd-photo__zoom" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m20 20-4.2-4.2M11 8v6M8 11h6" />
+                  </svg>
+                  Perbesar
+                </span>
+              </button>
+              <span className="pd-photo__stamp" aria-hidden="true">
+                Buatan tangan
+                <strong>Surabaya</strong>
+              </span>
+            </div>
+
+            {product.images.length > 1 && (
+              <div className="pd-thumbs" aria-label="Pilih foto produk">
                 {product.images.map((image, index) => (
                   <button
+                    key={`${image.src}-${index}`}
+                    type="button"
+                    className="pd-thumb"
                     aria-label={`Lihat foto ${index + 1}`}
                     aria-pressed={activeImageIndex === index}
-                    className={`product-detail__thumbnail${activeImageIndex === index ? ' product-detail__thumbnail--active' : ''}`}
-                    key={`${image.src}-${index}`}
                     onClick={() => setActiveImageIndex(index)}
-                    type="button"
                   >
                     <img alt="" src={image.src} />
                   </button>
@@ -104,127 +278,266 @@ export function ProductDetailPage() {
             )}
           </div>
 
-          <section className="product-detail__content">
-            <Badge variant="accent">{product.category}</Badge>
-            <p className="product-detail__location">
-              Dibuat di Kecamatan {product.artisan.neighborhood}, Surabaya
-            </p>
-            <h1>{product.name}</h1>
-            <p className="product-detail__price">
-              {formatRupiah(product.price)}
-            </p>
-            <p className="product-detail__description">
-              {product.description}
-            </p>
+          <section className="pd-info" aria-labelledby="pd-title">
+            <div className="pd-info__tags">
+              <span className="pd-chip pd-chip--tint">{product.category}</span>
+              <span className="pd-chip">📍 {artisan.neighborhood}</span>
+            </div>
+            <h1 className="pd-info__title" id="pd-title">
+              {product.name}
+            </h1>
+            <p className="pd-info__price">{formatRupiah(product.price)}</p>
+            <p className="pd-info__desc">{product.description}</p>
 
-            <dl className="product-detail__specs">
+            <Link
+              className="pd-maker"
+              to={`/pengrajin/${artisan.id}`}
+              onClick={() => rememberMakerJump(artisan.id)}
+              viewTransition
+            >
+              <img
+                src={artisan.logo}
+                alt=""
+                className="pd-maker__logo"
+                style={{
+                  viewTransitionName: morphsLogo
+                    ? artisanLogoTransitionName(artisan.id)
+                    : undefined,
+                }}
+              />
+              <span className="pd-maker__text">
+                <span>Dibuat oleh</span>
+                <strong>{artisan.name}</strong>
+              </span>
+              <span className="pd-maker__go">
+                Profil <span aria-hidden="true">→</span>
+              </span>
+            </Link>
+
+            <dl className="pd-specs">
               <div>
                 <dt>Bahan</dt>
                 <dd>{product.materials}</dd>
               </div>
               <div>
-                <dt>Dibuat oleh</dt>
-                <dd>{product.artisan.name}</dd>
+                <dt>Jam buka workshop</dt>
+                <dd>{artisan.operatingHours}</dd>
               </div>
             </dl>
 
-            {hasValidWhatsapp && (
-              <Button
-                href={whatsappUrl}
-                rel="noopener noreferrer"
-                size="lg"
+            <div className="pd-actions" ref={actionsRef}>
+              <a
+                className="button button--primary button--lg pd-actions__main"
+                href={primaryAction.href}
                 target="_blank"
+                rel="noopener noreferrer"
               >
-                Pesan via WhatsApp <span aria-hidden="true">↗</span>
-              </Button>
-            )}
-            <p className="product-detail__disclaimer">
-              {hasValidWhatsapp
-                ? 'Harga, kontak, dan ketersediaan ditampilkan sebagai data ilustrasi.'
-                : 'Nomor WhatsApp belum tersedia. Kontak pengrajin ditampilkan sebagai data ilustrasi.'}
+                {primaryAction.label} <span aria-hidden="true">↗</span>
+              </a>
+              <ShareButton product={product} />
+            </div>
+
+            <ul className="pd-trust">
+              <li>Langsung ke pengrajin</li>
+              <li>Tanpa perantara</li>
+              <li>Karya lokal Surabaya</li>
+            </ul>
+
+            <p className="pd-note">
+              {whatsappUrl
+                ? 'Harga dan ketersediaan adalah data ilustrasi. Pastikan langsung ke pengrajin.'
+                : 'Kontak WhatsApp pengrajin belum tersedia. Harga dan ketersediaan adalah data ilustrasi.'}
             </p>
           </section>
         </div>
 
-        <Card className="product-artisan">
-          <div className="product-artisan__mark" aria-hidden="true">
-            {product.artisan.name.charAt(0)}
-          </div>
-          <div className="product-artisan__copy">
-            <p className="section-heading__eyebrow">Cerita di balik karya</p>
-            <h2>{product.artisan.name}</h2>
-            <p>{product.artisan.story}</p>
-            <span>
-              Spesialis {product.artisan.specialty} ·{' '}
-              {product.artisan.neighborhood}, Surabaya
-            </span>
-          </div>
-          <Badge variant="neutral">Pengrajin lokal</Badge>
-        </Card>
-
-        <section
-          className="product-location"
-          aria-label="Alamat dan lokasi pengrajin"
-        >
-          <div className="product-location__heading">
-            <div>
-              <p className="section-heading__eyebrow">Lokasi pengrajin</p>
-              <h2>Alamat workshop</h2>
-            </div>
-            <Badge variant="neutral">Lokasi workshop</Badge>
-          </div>
-          <Card className="product-location__card">
-            <div className="product-location__address">
-              <p className="section-heading__eyebrow">Alamat workshop</p>
-              <address>{product.artisan.address}</address>
-              <p>
-                Jam operasional: {product.artisan.operatingHours}
-              </p>
-              <Button
-                className="product-location__maps-button"
-                href={product.gmaps_url}
-                rel="noopener noreferrer"
-                size="lg"
-                target="_blank"
-              >
-                Buka di Google Maps <span aria-hidden="true">↗</span>
-              </Button>
-            </div>
-            <div className="product-location__map-wrap">
-              <iframe
-                allowFullScreen
-                className="product-location__map"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                src={googleMapsEmbedUrl}
-                title={`Peta lokasi ${product.artisan.name}`}
-              />
-              <span
-                aria-hidden="true"
-                className="product-location__map-pin"
-              />
-            </div>
-          </Card>
+        <section className="pd-section" aria-labelledby="pd-steps-title">
+          <Reveal className="pd-section__head">
+            <p className="pd-eyebrow">Cara mendapatkan</p>
+            <h2 id="pd-steps-title">Dari layar ke tanganmu, tiga langkah.</h2>
+          </Reveal>
+          <ol className="pd-steps">
+            {steps.map((step, index) => (
+              <li key={step.title}>
+                <Reveal className="pd-step" delay={index * 0.08}>
+                  <span className="pd-step__number" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
         </section>
 
-        {relatedProducts.length > 0 && (
-          <section className="product-related" aria-labelledby="related-title">
-            <SectionHeading
-              eyebrow="Masih dari kategori ini"
-              title="Karya lain yang mungkin kamu suka."
-            />
-            <div className="catalog-grid">
-              {relatedProducts.map((relatedProduct) => (
-                <ProductCard
-                  key={relatedProduct.id}
-                  product={relatedProduct}
-                />
-              ))}
+        <section className="pd-section pd-process" aria-labelledby="pd-process-title">
+          <Reveal className="pd-section__head">
+            <p className="pd-eyebrow">
+              Proses umum kerajinan {product.category.toLocaleLowerCase('id-ID')}
+            </p>
+            <h2 id="pd-process-title">Kenapa karya tangan butuh waktu.</h2>
+            <p className="pd-lead">{process.intro}</p>
+          </Reveal>
+          <ol className="pd-process__track">
+            {process.steps.map((step, index) => (
+              <li key={step.title}>
+                <Reveal className="pd-process__step" delay={index * 0.08}>
+                  <span className="pd-process__dot" aria-hidden="true" />
+                  <h3>{step.title}</h3>
+                  <p>{step.description}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+          <Link
+            className="pd-link"
+            to={`/pengrajin/${artisan.id}`}
+              onClick={() => rememberMakerJump(artisan.id)}
+            viewTransition
+          >
+            Kenali {artisan.name} lebih dekat <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+
+        <section className="pd-section" aria-labelledby="pd-place-title">
+          <Reveal className="pd-place">
+            <div className="pd-place__info">
+              <p className="pd-eyebrow">Lokasi workshop</p>
+              <h2 id="pd-place-title">Mampir ke {artisan.name}.</h2>
+              <address>{artisan.address}</address>
+              <p className="pd-place__hours">
+                <span aria-hidden="true">🕘</span> {artisan.operatingHours}
+              </p>
+              <a
+                className="button button--glass button--md"
+                href={product.gmaps_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Petunjuk arah <span aria-hidden="true">↗</span>
+              </a>
             </div>
+            {embedUrl && (
+              <div className="pd-place__map">
+                <iframe
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  src={embedUrl}
+                  title={`Peta lokasi ${artisan.name}`}
+                />
+              </div>
+            )}
+          </Reveal>
+        </section>
+
+        {fromSameArtisan.length > 0 && (
+          <section className="pd-section" aria-labelledby="pd-same-title">
+            <div className="pd-section__row">
+              <div>
+                <p className="pd-eyebrow">Dari pengrajin yang sama</p>
+                <h2 id="pd-same-title">Karya lain {artisan.name}</h2>
+              </div>
+              <Link
+                className="pd-link"
+                to={`/pengrajin/${artisan.id}`}
+              onClick={() => rememberMakerJump(artisan.id)}
+                viewTransition
+              >
+                Lihat semua <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            <ul className="shop-grid pd-grid">
+              {fromSameArtisan.map((item) => (
+                <li key={item.id}>
+                  <ProductCard product={item} />
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
+        {similar.length > 0 && (
+          <section className="pd-section" aria-labelledby="pd-similar-title">
+            <div className="pd-section__row">
+              <div>
+                <p className="pd-eyebrow">Masih {product.category.toLocaleLowerCase('id-ID')}</p>
+                <h2 id="pd-similar-title">Dari pengrajin lain</h2>
+              </div>
+              <Link
+                className="pd-link"
+                to={`/kerajinan?kategori=${product.category.toLocaleLowerCase('id-ID')}`}
+                viewTransition
+              >
+                Semua {product.category.toLocaleLowerCase('id-ID')}{' '}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            <ul className="shop-grid pd-grid">
+              {similar.map((item) => (
+                <li key={item.id}>
+                  <ProductCard product={item} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </Container>
+
+      <div
+        className="pd-dock"
+        data-hidden={actionsVisible || zoomed || undefined}
+        aria-hidden={actionsVisible || zoomed || undefined}
+        inert={actionsVisible || zoomed || undefined}
+      >
+        <div className="pd-dock__price">
+          <span>{product.category}</span>
+          <strong>{formatRupiah(product.price)}</strong>
+        </div>
+        <a
+          className="button button--primary button--md"
+          href={primaryAction.href}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {primaryAction.label}
+        </a>
+      </div>
+
+      <AnimatePresence>
+        {zoomed && (
+          <motion.div
+            className="pd-zoom"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Foto ${product.name}`}
+            data-lenis-prevent
+            onClick={() => setZoomed(false)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2 }}
+          >
+            <motion.img
+              src={activeImage.src}
+              alt={activeImage.alt}
+              initial={reduceMotion ? false : { scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={reduceMotion ? undefined : { scale: 0.95, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            />
+            <button
+              type="button"
+              className="pd-zoom__close"
+              onClick={() => setZoomed(false)}
+              autoFocus
+            >
+              Tutup <span aria-hidden="true">×</span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

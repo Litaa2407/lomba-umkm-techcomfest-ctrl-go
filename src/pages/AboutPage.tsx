@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import kotaLama from '../assets/Kota Lama Surabaya.jpg'
-import mascot from '../assets/Maskot-SuroCraft.png'
+import mascot from '../assets/maskot-surocraft.webp'
 import { mascotMessages } from '../components/mascot/MascotGuideContext'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'

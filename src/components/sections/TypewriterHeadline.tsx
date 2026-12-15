@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { RotatingWord } from './RotatingWord'
 
 const headline = 'Setiap karya punya cerita.'
@@ -8,11 +8,24 @@ const lastWord = 'cerita.'
 const longestWord = 'asal-usul.'
 const heroEase = [0.2, 0.8, 0.2, 1] as const
 
+// Where each word of the prefix starts, counting the spaces between them
+const prefixWords = prefix
+  .trimEnd()
+  .split(' ')
+  .reduce<{ word: string; offset: number }[]>((words, word) => {
+    const previous = words[words.length - 1]
+    const offset = previous ? previous.offset + previous.word.length + 1 : 0
+    return [...words, { word, offset }]
+  }, [])
+
 type TypewriterHeadlineProps = {
+  // False while something (the loading intro) still covers the headline
+  start?: boolean
   onFinished: () => void
 }
 
 export function TypewriterHeadline({
+  start = true,
   onFinished,
 }: TypewriterHeadlineProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
@@ -30,6 +43,8 @@ export function TypewriterHeadline({
       }, 0)
       return () => window.clearTimeout(timeoutId)
     }
+
+    if (!start) return
 
     let currentCount = 0
     let timeoutId = 0
@@ -50,7 +65,7 @@ export function TypewriterHeadline({
     return () => {
       window.clearTimeout(timeoutId)
     }
-  }, [onFinished, prefersReducedMotion])
+  }, [onFinished, prefersReducedMotion, start])
 
   function renderCharacters(characters: string[], offset: number) {
     return characters.map((character, index) => {
@@ -95,7 +110,15 @@ export function TypewriterHeadline({
 
   return (
     <span className="home-hero__headline-visual" aria-hidden="true">
-      {renderCharacters([...prefix], 0)}
+      {/* Each word in its own unbreakable group, with real spaces between,
+          so a narrow column wraps between words and never inside one */}
+      {prefixWords.map(({ word, offset }) => (
+        <Fragment key={offset}>
+          <span className="home-hero__typewriter-group">
+            {renderCharacters([...word], offset)}
+          </span>{' '}
+        </Fragment>
+      ))}
       <span className="home-hero__typewriter-word">
         <span className="home-hero__typewriter-word-reserve">
           {longestWord}
