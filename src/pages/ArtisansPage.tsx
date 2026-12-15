@@ -1,32 +1,28 @@
 import { Link } from 'react-router-dom'
+import { ArtisanExplorer } from '../components/artisans/ArtisanExplorer'
 import { Badge } from '../components/ui/Badge'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
 import { SectionHeading } from '../components/ui/SectionHeading'
-import { mascotMessages } from '../components/mascot/MascotGuideContext'
 import { artisans, products } from '../data/products'
 
 export function ArtisansPage() {
   return (
     <div className="artisans-page">
+      <ArtisanExplorer />
+
       <Container>
-        <header
-          className="artisans-page__header"
-          data-mascot-message={mascotMessages.artisanList}
-        >
-          <Reveal>
-            <SectionHeading
-              eyebrow="Pengrajin Surabaya"
-              level={1}
-              title="Kenali tangan di balik setiap karya."
-              description="Temui pengrajin lokal, cerita usahanya, dan karya yang mereka buat."
-            />
-          </Reveal>
+        <div className="artisans-page__list-heading">
+          <SectionHeading
+            eyebrow="Daftar lengkap"
+            title="Semua pengrajin"
+            description="Lebih suka membaca daftar? Semua toko ada di sini."
+          />
           <p className="artisans-page__note">
             Alamat dan jam operasional mengikuti daftar yang diberikan.
             Nama produk dan cerita ditampilkan sebagai ilustrasi.
           </p>
-        </header>
+        </div>
 
         <div className="artisans-grid">
           {artisans.map((artisan, index) => {
@@ -67,7 +63,7 @@ export function ArtisansPage() {
                       Tutup permanen
                     </span>
                   ) : (
-                    <Link to={`/pengrajin/${artisan.id}`}>
+                    <Link viewTransition to={`/pengrajin/${artisan.id}`}>
                       Lihat karya <span aria-hidden="true">↗</span>
                     </Link>
                   )}

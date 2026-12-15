@@ -1,6 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ProductCard } from '../components/catalog/ProductCard'
+import {
+  productPhotoTransitionName,
+  rememberViewedProduct,
+} from '../components/catalog/productTransition'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -12,6 +16,11 @@ export function ProductDetailPage() {
   const { id } = useParams()
   const product = products.find((item) => item.id === id)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
+
+  // So the matching card can morph the photo back on the way out
+  useEffect(() => {
+    if (product) rememberViewedProduct(product.id)
+  }, [product])
 
   if (!product) {
     return (
@@ -52,9 +61,9 @@ export function ProductDetailPage() {
     <div className="product-detail-page">
       <Container>
         <nav className="product-breadcrumb" aria-label="Breadcrumb">
-          <Link to="/">Beranda</Link>
+          <Link viewTransition to="/">Beranda</Link>
           <span aria-hidden="true">/</span>
-          <Link to="/kerajinan">Kerajinan</Link>
+          <Link viewTransition to="/kerajinan">Kerajinan</Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{product.name}</span>
         </nav>
@@ -66,6 +75,9 @@ export function ProductDetailPage() {
                 alt={activeImage.alt}
                 className="product-detail__image"
                 src={activeImage.src}
+                style={{
+                  viewTransitionName: productPhotoTransitionName(product.id),
+                }}
               />
               <p className="product-detail__image-note">
                 Foto ilustrasi proses kerajinan.

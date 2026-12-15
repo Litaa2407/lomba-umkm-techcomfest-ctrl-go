@@ -7,7 +7,8 @@ import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
 import { SectionHeading } from '../components/ui/SectionHeading'
 import { mascotMessages } from '../components/mascot/MascotGuideContext'
-import { artisans, products } from '../data/products'
+import { artisanStories, craftProcesses } from '../data/artisanStories'
+import { artisans, formatRupiah, products } from '../data/products'
 
 export function ArtisanDetailPage() {
   const { id } = useParams()
@@ -28,14 +29,33 @@ export function ArtisanDetailPage() {
   const artisanProducts = products.filter(
     (product) => product.artisan.id === artisan.id,
   )
+  const story = artisanStories[artisan.id] ?? {}
+  const paragraphs = story.paragraphs?.length
+    ? story.paragraphs
+    : [artisan.story]
+  const ownProcess = Boolean(story.processSteps?.length)
+  const process = craftProcesses[artisan.specialty]
+  const steps = ownProcess ? story.processSteps! : process.steps
+
+  // "Sekilas" facts, all taken from the catalogue data
+  const materials = [
+    ...new Set(artisanProducts.map((product) => product.materials)),
+  ].slice(0, 4)
+  const prices = artisanProducts.map((product) => product.price)
+  const priceRange =
+    prices.length === 0
+      ? null
+      : Math.min(...prices) === Math.max(...prices)
+        ? formatRupiah(prices[0])
+        : `${formatRupiah(Math.min(...prices))} – ${formatRupiah(Math.max(...prices))}`
 
   return (
     <div className="artisan-detail-page">
       <Container>
         <nav className="product-breadcrumb" aria-label="Breadcrumb">
-          <Link to="/">Beranda</Link>
+          <Link viewTransition to="/">Beranda</Link>
           <span aria-hidden="true">/</span>
-          <Link to="/pengrajin">Pengrajin</Link>
+          <Link viewTransition to="/pengrajin">Pengrajin</Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{artisan.name}</span>
         </nav>
@@ -72,10 +92,120 @@ export function ArtisanDetailPage() {
           </Reveal>
         </div>
 
-        <Reveal className="artisan-detail__story" delay={0.18}>
-          <p className="section-heading__eyebrow">Tentang usaha</p>
-          <p>{artisan.story}</p>
-        </Reveal>
+        <section
+          className="artisan-story"
+          aria-labelledby="artisan-story-title"
+        >
+          <Reveal className="artisan-story__main" delay={0.12}>
+            <p className="section-heading__eyebrow">Cerita usaha</p>
+            <h2 id="artisan-story-title">Di balik {artisan.name}</h2>
+            {(story.founder || story.since) && (
+              <p className="artisan-story__meta">
+                {story.founder && <span>Dikelola {story.founder}</span>}
+                {story.since && <span>Berkarya sejak {story.since}</span>}
+              </p>
+            )}
+            {paragraphs.map((paragraph) => (
+              <p className="artisan-story__text" key={paragraph}>
+                {paragraph}
+              </p>
+            ))}
+            {story.signature && (
+              <p className="artisan-story__signature">
+                <strong>Ciri khas</strong> {story.signature}
+              </p>
+            )}
+            {story.quote && (
+              <blockquote className="artisan-story__quote">
+                <p>{story.quote}</p>
+                {story.founder && <cite>{story.founder}</cite>}
+              </blockquote>
+            )}
+          </Reveal>
+
+          <Reveal className="artisan-story__facts" delay={0.2}>
+            <p className="section-heading__eyebrow">Sekilas</p>
+            <dl>
+              <div>
+                <dt>Kerajinan</dt>
+                <dd>{artisan.specialty}</dd>
+              </div>
+              <div>
+                <dt>Lokasi</dt>
+                <dd>
+                  {artisan.area}, Kec. {artisan.neighborhood}
+                </dd>
+              </div>
+              {materials.length > 0 && (
+                <div>
+                  <dt>Bahan</dt>
+                  <dd>
+                    <ul className="artisan-story__tags">
+                      {materials.map((material) => (
+                        <li key={material}>{material}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
+              {priceRange && (
+                <div>
+                  <dt>Kisaran harga</dt>
+                  <dd>{priceRange}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Karya di katalog</dt>
+                <dd>{artisanProducts.length} karya</dd>
+              </div>
+            </dl>
+          </Reveal>
+        </section>
+
+        <section className="artisan-process" aria-label="Proses pembuatan">
+          <Reveal>
+            <SectionHeading
+              eyebrow={
+                ownProcess
+                  ? `Cara ${artisan.name} berkarya`
+                  : `Proses umum kerajinan ${artisan.specialty.toLowerCase()}`
+              }
+              level={2}
+              title="Dari tangan ke karya"
+              description={
+                ownProcess
+                  ? undefined
+                  : `${process.intro} Proses di tiap pengrajin bisa berbeda.`
+              }
+            />
+          </Reveal>
+          <ol className="artisan-process__steps">
+            {steps.map((step, index) => (
+              <li key={step.title}>
+                <Reveal className="artisan-process__step" delay={index * 0.08}>
+                  <span className="artisan-process__number" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <h3>{step.title}</h3>
+                  <p>{step.description}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+          {story.processPhotos && story.processPhotos.length > 0 && (
+            <div className="artisan-process__photos">
+              {story.processPhotos.map((photo) => (
+                <img
+                  alt={photo.alt}
+                  decoding="async"
+                  key={photo.src}
+                  loading="lazy"
+                  src={photo.src}
+                />
+              ))}
+            </div>
+          )}
+        </section>
 
         <section
           className="artisan-detail__products"

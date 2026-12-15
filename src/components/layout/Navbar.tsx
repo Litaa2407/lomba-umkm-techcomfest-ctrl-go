@@ -38,7 +38,7 @@ export function Navbar() {
         .join(' ')}
     >
       <nav className="navbar container" aria-label="Navigasi utama">
-        <Link className="brand" to="/" aria-label="SuroCraft, beranda">
+        <Link viewTransition className="brand" to="/" aria-label="SuroCraft, beranda">
           <img className="brand__logo" src={suroCraftLogo} alt="" />
         </Link>
 
@@ -62,7 +62,7 @@ export function Navbar() {
         >
           <div className="navbar__links">
             {navigation.map((item) => (
-              <NavLink
+              <NavLink viewTransition
                 className={({ isActive }) =>
                   `navbar__link${isActive ? ' navbar__link--active' : ''}`
                 }

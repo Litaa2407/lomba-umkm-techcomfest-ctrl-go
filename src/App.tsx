@@ -1,63 +1,66 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
 import { HomePage } from './pages/HomePage'
 
-const AboutPage = lazy(() =>
-  import('./pages/AboutPage').then((module) => ({
-    default: module.AboutPage,
-  })),
-)
-const ArtisansPage = lazy(() =>
-  import('./pages/ArtisansPage').then((module) => ({
-    default: module.ArtisansPage,
-  })),
-)
-const ArtisanDetailPage = lazy(() =>
-  import('./pages/ArtisanDetailPage').then((module) => ({
-    default: module.ArtisanDetailPage,
-  })),
-)
-const CatalogPage = lazy(() =>
-  import('./pages/CatalogPage').then((module) => ({
-    default: module.CatalogPage,
-  })),
-)
-const NotFoundPage = lazy(() =>
-  import('./pages/NotFoundPage').then((module) => ({
-    default: module.NotFoundPage,
-  })),
-)
-const ProductDetailPage = lazy(() =>
-  import('./pages/ProductDetailPage').then((module) => ({
-    default: module.ProductDetailPage,
-  })),
-)
-const RegisterBusinessPage = lazy(() =>
-  import('./pages/RegisterBusinessPage').then((module) => ({
-    default: module.RegisterBusinessPage,
-  })),
-)
+// Data router: `lazy` loads a page's code before the navigation commits, so
+// the old page stays on screen (no loading flash) and View Transitions can
+// morph straight from the old page to the new one.
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      {
+        path: 'tentang',
+        lazy: async () => ({
+          Component: (await import('./pages/AboutPage')).AboutPage,
+        }),
+      },
+      {
+        path: 'kerajinan',
+        lazy: async () => ({
+          Component: (await import('./pages/CatalogPage')).CatalogPage,
+        }),
+      },
+      {
+        path: 'kerajinan/:id',
+        lazy: async () => ({
+          Component: (await import('./pages/ProductDetailPage'))
+            .ProductDetailPage,
+        }),
+      },
+      {
+        path: 'daftar',
+        lazy: async () => ({
+          Component: (await import('./pages/RegisterBusinessPage'))
+            .RegisterBusinessPage,
+        }),
+      },
+      {
+        path: 'pengrajin',
+        lazy: async () => ({
+          Component: (await import('./pages/ArtisansPage')).ArtisansPage,
+        }),
+      },
+      {
+        path: 'pengrajin/:id',
+        lazy: async () => ({
+          Component: (await import('./pages/ArtisanDetailPage'))
+            .ArtisanDetailPage,
+        }),
+      },
+      {
+        path: '*',
+        lazy: async () => ({
+          Component: (await import('./pages/NotFoundPage')).NotFoundPage,
+        }),
+      },
+    ],
+  },
+])
 
 function App() {
-  return (
-    <BrowserRouter>
-      <Suspense fallback={<div className="page-loading">Memuat halaman...</div>}>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<HomePage />} />
-            <Route path="tentang" element={<AboutPage />} />
-            <Route path="kerajinan" element={<CatalogPage />} />
-            <Route path="kerajinan/:id" element={<ProductDetailPage />} />
-            <Route path="daftar" element={<RegisterBusinessPage />} />
-            <Route path="pengrajin" element={<ArtisansPage />} />
-            <Route path="pengrajin/:id" element={<ArtisanDetailPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
-  )
+  return <RouterProvider router={router} />
 }
 
 export default App

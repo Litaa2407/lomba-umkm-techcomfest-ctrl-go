@@ -12,6 +12,7 @@ export function SuroCraftMascot() {
   const { pathname } = useLocation()
   const isHome = pathname === '/'
   const [isHeroPassed, setIsHeroPassed] = useState(false)
+  const [isAtlasVisible, setIsAtlasVisible] = useState(false)
   const { message, isOpen, closeMessage } = useMascotGuideState()
 
   useEffect(() => {
@@ -33,13 +34,29 @@ export function SuroCraftMascot() {
     return () => observer.disconnect()
   }, [isHome])
 
+  useEffect(() => {
+    if (!isHome) return
+
+    const atlas = document.querySelector('.home-atlas')
+    if (!atlas) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsAtlasVisible(entry.isIntersecting),
+      { threshold: 0.1 },
+    )
+
+    observer.observe(atlas)
+    return () => observer.disconnect()
+  }, [isHome])
+
   return (
     <div
+      aria-hidden={isHome && isAtlasVisible}
       className={`surocraft-mascot ${
         isHome && !isHeroPassed
           ? 'surocraft-mascot--hero'
           : 'surocraft-mascot--compact'
-      }`}
+      }${isHome && isAtlasVisible ? ' surocraft-mascot--atlas-hidden' : ''}`}
     >
       <MascotSpeechBubble
         isOpen={isOpen}

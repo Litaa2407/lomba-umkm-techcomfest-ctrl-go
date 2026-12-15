@@ -51,7 +51,7 @@ export function Button({
 
   if (to) {
     return (
-      <Link
+      <Link viewTransition
         to={to}
         className={buttonClassName}
         onClick={onClick}

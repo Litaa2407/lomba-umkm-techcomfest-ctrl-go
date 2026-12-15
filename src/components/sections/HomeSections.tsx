@@ -2,6 +2,8 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useCallback, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import cityPhoto from '../../assets/hero-surabaya.jpg'
+import { products, type CraftProduct } from '../../data/products'
+import { ProductCard } from '../catalog/ProductCard'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
@@ -60,6 +62,34 @@ const heroHighlights = [
   },
 ]
 
+const districtNames = [
+  'Pakal',
+  'Sukomanunggal',
+  'Genteng',
+  'Tambaksari',
+  'Sawahan',
+  'Wonokromo',
+  'Wonocolo',
+  'Rungkut',
+  'Karangpilang',
+]
+
+const craftDistricts = districtNames
+  .map((district) => {
+    const districtProducts = products.filter(
+      (product) => product.artisan.neighborhood === district,
+    )
+
+    return {
+      neighborhood: district,
+      products: districtProducts,
+      artisanCount: new Set(
+        districtProducts.map((product) => product.artisan.id),
+      ).size,
+    }
+  })
+  .filter((district) => district.products.length > 0)
+
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion() ?? false
   const location = useLocation()
@@ -87,6 +117,7 @@ export function HeroSection() {
         }}
       />
       <div className="home-hero__shade" aria-hidden="true" />
+      <div className="home-hero__caustics" aria-hidden="true" />
       <Container className="home-hero__container">
         <motion.div
           className="home-hero__panel"
@@ -144,6 +175,18 @@ export function HeroSection() {
       <p className="home-hero__caption">
         Surabaya, kota kita, cerita kita
       </p>
+      <div className="home-hero__waterline" aria-hidden="true">
+        {['back', 'mid', 'front'].map((layer) => (
+          <svg
+            className={`home-hero__wave home-hero__wave--${layer}`}
+            key={layer}
+            preserveAspectRatio="none"
+            viewBox="0 0 2880 120"
+          >
+            <path d="M0 60 C 240 20 480 20 720 60 S 1200 100 1440 60 S 1920 20 2160 60 S 2640 100 2880 60 V120 H0 Z" />
+          </svg>
+        ))}
+      </div>
     </section>
   )
 }
@@ -284,7 +327,7 @@ export function CategoriesSection() {
               scale={0.96}
               key={category.name}
             >
-              <Link
+              <Link viewTransition
                 aria-label={`Jelajahi kerajinan ${category.name}`}
                 className="home-category-link"
                 to={`/kerajinan?kategori=${encodeURIComponent(category.name.toLowerCase())}`}
@@ -314,59 +357,194 @@ export function CategoriesSection() {
 }
 
 export function ArtisanStorySection() {
+  const [selectedNeighborhood, setSelectedNeighborhood] = useState('Wonocolo')
+  const prefersReducedMotion = useReducedMotion() ?? false
+  const selectedDistrict = craftDistricts.find(
+    (district) => district.neighborhood === selectedNeighborhood,
+  )
+
+  if (!selectedDistrict) return null
+  const featuredProducts = selectedDistrict.products.reduce<CraftProduct[]>(
+    (featured, product) => {
+      const makerAlreadyFeatured = featured.some(
+        (featuredProduct) =>
+          featuredProduct.artisan.id === product.artisan.id,
+      )
+
+      if (
+        featured.length < 2 &&
+        (!makerAlreadyFeatured || selectedDistrict.artisanCount === 1)
+      ) {
+        featured.push(product)
+      }
+
+      return featured
+    },
+    [],
+  )
+  const featuredWork = featuredProducts[0]
+  if (!featuredWork) return null
+  const featuredArtisan = featuredWork.artisan
+  const otherFeaturedProducts = featuredProducts.slice(1)
+
+  const selectedDistrictNumber = String(
+    craftDistricts.findIndex(
+      (district) => district.neighborhood === selectedNeighborhood,
+    ) + 1,
+  ).padStart(2, '0')
+  const neighborhoodSlug = selectedNeighborhood.toLocaleLowerCase('id-ID')
+
   return (
     <section
-      className="home-story section-space"
+      className="home-story home-atlas section-space"
       id="cerita-pengrajin"
-      aria-labelledby="home-story-title"
       data-mascot-message={mascotMessages.story}
     >
       <Container>
-        <Card className="home-story__card">
-          <div className="home-story__visual" aria-hidden="true">
-            <div className="home-story__sun" />
-            <div className="home-story__thread home-story__thread--one" />
-            <div className="home-story__thread home-story__thread--two" />
-            <div className="home-story__stamp">
-              CERITA
-              <br />
-              DARI
-              <br />
-              SURABAYA
-            </div>
-            <span className="home-story__visual-caption">
-              KARYA · KETEKUNAN · KOTA
-            </span>
-          </div>
-          <div className="home-story__content">
-            <p className="section-heading__eyebrow">Cerita dari tangan lokal</p>
-            <Reveal>
-              <h2 id="home-story-title">
-                “Saya ingin setiap motif punya kesempatan untuk bercerita.”
-              </h2>
-            </Reveal>
-            <p className="home-story__body">
-              Di balik kain dan warna, ada waktu, ketelitian, dan kecintaan
-              pada tradisi. Melalui ruang ini, cerita para pengrajin bisa
-              sampai lebih jauh—bersama karya yang mereka banggakan.
-            </p>
-            <div className="home-story__artisan">
-              <span className="home-story__avatar" aria-hidden="true">
-                S
-              </span>
-              <div>
-                <strong>Sari, pengrajin batik</strong>
-                <span>Surabaya, Jawa Timur</span>
+        <div className="home-atlas__heading">
+          <Reveal>
+            <SectionHeading
+              eyebrow="Jejak Cerita"
+              title="Setiap area menyimpan cerita."
+              description="Pilih kecamatan, kenali pengrajinnya, lalu temukan karya yang lahir dari tangan mereka."
+            />
+          </Reveal>
+          <span className="home-atlas__index" aria-hidden="true">
+            SURABAYA
+            <br />
+            {String(craftDistricts.length).padStart(2, '0')} AREA
+          </span>
+        </div>
+
+        <div className="home-atlas__content">
+          <nav
+            aria-label="Pilih kecamatan untuk melihat cerita pengrajin"
+            className="home-atlas__district-nav"
+          >
+            {craftDistricts.map((district, index) => (
+              <button
+                aria-label={`${district.neighborhood}, ${district.products.length} karya, ${district.artisanCount} pengrajin`}
+                aria-pressed={selectedNeighborhood === district.neighborhood}
+                className={`home-atlas__district-button${
+                  selectedNeighborhood === district.neighborhood
+                    ? ' home-atlas__district-button--active'
+                    : ''
+                }`}
+                key={district.neighborhood}
+                onClick={() => setSelectedNeighborhood(district.neighborhood)}
+                type="button"
+              >
+                <span className="home-atlas__district-number">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="home-atlas__district-name">
+                  {district.neighborhood}
+                </span>
+                <span className="home-atlas__district-count">
+                  {district.products.length} karya
+                </span>
+              </button>
+            ))}
+          </nav>
+
+          <Card className="home-atlas__story-card">
+            <motion.div
+              aria-live="polite"
+              className="home-atlas__story-feature"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+              key={selectedNeighborhood}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.32,
+                ease: heroEase,
+              }}
+            >
+              <Link viewTransition
+                aria-label={`Lihat ${featuredWork.name}`}
+                className="home-atlas__story-art"
+                to={`/kerajinan/${featuredWork.id}`}
+              >
+                <img
+                  alt=""
+                  decoding="async"
+                  loading="lazy"
+                  src={featuredWork.images[0].src}
+                />
+                <span className="home-atlas__story-art-caption">
+                  <span>{featuredWork.category}</span>
+                  <strong>{featuredWork.name}</strong>
+                </span>
+              </Link>
+              <div className="home-atlas__story-copy">
+                <div className="home-atlas__story-meta">
+                  <span>
+                    CERITA AREA {selectedDistrictNumber} /{' '}
+                    {String(craftDistricts.length).padStart(2, '0')}
+                  </span>
+                  <Badge variant="neutral">
+                    {selectedDistrict.products.length} karya
+                  </Badge>
+                </div>
+                <p className="home-atlas__eyebrow">
+                  Dari kecamatan {selectedNeighborhood}
+                </p>
+                <h3>{featuredArtisan.name}</h3>
+                <blockquote>{featuredArtisan.story}</blockquote>
+                <div className="home-atlas__story-byline">
+                  <img
+                    alt=""
+                    decoding="async"
+                    loading="lazy"
+                    src={featuredArtisan.logo}
+                  />
+                  <span>
+                    <strong>
+                      {selectedDistrict.artisanCount} pengrajin lokal
+                    </strong>
+                    <span>{selectedNeighborhood}, Surabaya</span>
+                  </span>
+                  <Button
+                    to={`/pengrajin/${featuredArtisan.id}`}
+                    size="sm"
+                    variant="ghost"
+                  >
+                    Kenali <span aria-hidden="true">↗</span>
+                  </Button>
+                </div>
               </div>
+            </motion.div>
+
+            <div className="home-atlas__works">
+              <div className="home-atlas__works-heading">
+                <div>
+                  <p className="home-atlas__eyebrow">Dibuat di sekitar kita</p>
+                  <h4>Jelajahi karya {selectedNeighborhood}</h4>
+                </div>
+                <Button
+                  to={`/kerajinan?kecamatan=${encodeURIComponent(neighborhoodSlug)}`}
+                  size="sm"
+                  variant="outline"
+                >
+                  Lihat semua <span aria-hidden="true">↗</span>
+                </Button>
+              </div>
+              {otherFeaturedProducts.length > 0 && (
+                <div
+                  aria-label={`Karya lainnya dari kecamatan ${selectedNeighborhood}`}
+                  className="home-atlas__collection-grid"
+                  role="group"
+                >
+                  {otherFeaturedProducts.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              )}
             </div>
-            <Button to="/pengrajin" variant="ghost">
-              Baca cerita pengrajin <span aria-hidden="true">↗</span>
-            </Button>
-            <p className="home-story__sample-note">
-              Cerita dan nama ditampilkan sebagai ilustrasi.
-            </p>
-          </div>
-        </Card>
+          </Card>
+        </div>
+        <p className="home-atlas__disclaimer">
+          Informasi pengrajin dan produk ditampilkan sebagai ilustrasi.
+        </p>
       </Container>
     </section>
   )
@@ -449,7 +627,7 @@ export function ClosingCtaSection() {
               Daftarkan UMKM
             </Button>
           </div>
-          <Link className="home-cta__text-link" to="/tentang">
+          <Link viewTransition className="home-cta__text-link" to="/tentang">
             Kenali misi SuroCraft <span aria-hidden="true">→</span>
           </Link>
         </div>

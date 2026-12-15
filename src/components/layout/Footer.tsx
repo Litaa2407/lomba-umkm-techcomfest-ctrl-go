@@ -9,7 +9,7 @@ export function Footer() {
       <Container>
         <div className="footer__main">
           <div className="footer__intro">
-            <Link
+            <Link viewTransition
               className="brand brand--footer"
               to="/"
               aria-label="SuroCraft, beranda"
@@ -24,9 +24,9 @@ export function Footer() {
 
           <div className="footer__links">
             <p className="footer__label">Jelajahi</p>
-            <Link to="/kerajinan">Kerajinan</Link>
-            <Link to="/pengrajin">Pengrajin</Link>
-            <Link to="/tentang">Tentang SuroCraft</Link>
+            <Link viewTransition to="/kerajinan">Kerajinan</Link>
+            <Link viewTransition to="/pengrajin">Pengrajin</Link>
+            <Link viewTransition to="/tentang">Tentang SuroCraft</Link>
           </div>
 
           <div className="footer__join">
