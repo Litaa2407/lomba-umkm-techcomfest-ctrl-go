@@ -28,19 +28,22 @@
   --color-surface: #02050f;
   --color-deep: #041a33;
   --color-ink: #eafcff;
-  --color-muted: rgba(214, 238, 250, 0.74);
+  /* Secondary text: phones often skip the glass blur over the live sea, so
+     it is set bright enough to hold up on any panel without it */
+  --color-muted: rgba(222, 241, 251, 0.86);
   --color-sea-light: #9fd8f5;
   --color-coral-light: #ffbea5;
   --color-kelp: #9ee6c8;
   --color-glow: #4dffd2;
-  --color-paper: rgba(8, 30, 62, 0.62);
+  --color-paper: rgba(7, 28, 58, 0.82);
   --color-line: rgba(234, 252, 255, 0.14);
 
-  /* Glass panels that float in the water */
-  --glass-strong: rgba(8, 30, 62, 0.66);
-  --glass-blue: rgba(20, 74, 128, 0.42);
-  --glass-coral: rgba(120, 62, 70, 0.34);
-  --glass-sea: rgba(16, 92, 92, 0.38);
+  /* Glass panels that float in the water: dense enough that fish passing
+     behind never compete with the text, blur or no blur */
+  --glass-strong: rgba(7, 28, 58, 0.84);
+  --glass-blue: rgba(14, 58, 104, 0.74);
+  --glass-coral: rgba(82, 44, 62, 0.74);
+  --glass-sea: rgba(10, 66, 76, 0.74);
   --glass-border: rgba(234, 252, 255, 0.14);
 
   --shadow-soft: 0 18px 50px rgba(0, 6, 18, 0.32);
@@ -1787,8 +1790,13 @@ button {
   padding: clamp(18px, 3vw, 26px);
   border: 1px solid var(--glass-border);
   border-radius: 26px;
-  background: rgba(8, 30, 62, 0.62);
+  background: var(--color-paper);
   box-shadow: var(--shadow-card);
+}
+
+/* on a product page the card opens its own section */
+.pd-section > .artisan-visit {
+  margin-top: 0;
 }
 
 .artisan-visit__details {
@@ -4072,6 +4080,45 @@ button {
   font-size: 0.6em;
 }
 
+/* The two meanings sit on a glass card: on open water, with fish and
+   bubbles drifting behind, plain text washed out (most on phones) */
+.about-name__story {
+  max-width: 62ch;
+  padding: clamp(18px, 3vw, 26px) clamp(18px, 3vw, 28px);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  background: linear-gradient(
+    150deg,
+    rgba(6, 30, 62, 0.78),
+    rgba(4, 22, 48, 0.62)
+  );
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.about-name__story .about-text {
+  color: rgba(232, 246, 255, 0.88);
+}
+
+.about-name__story .about-text:last-child {
+  margin-bottom: 0;
+}
+
+/* Phones: no blur (cheaper to scroll), a touch more opaque instead */
+@media (max-width: 760px) {
+  .about-name__story {
+    background: rgba(5, 26, 56, 0.84);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+.about-name__story .about-text + .about-text {
+  padding-top: 14px;
+  border-top: 1px solid rgba(225, 250, 255, 0.1);
+}
+
 /* Problems */
 .about-problems {
   display: grid;
@@ -6011,7 +6058,7 @@ body {
 @keyframes page-rise-in {
   from {
     opacity: 0;
-    transform: translateY(26px);
+    transform: translateY(14px);
   }
 }
 
@@ -6099,7 +6146,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
 @keyframes page-dive-in {
   from {
     opacity: 0;
-    transform: translateY(44px) scale(0.965);
+    transform: translateY(20px) scale(0.98);
   }
 }
 
@@ -6280,7 +6327,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   padding: 8px 14px;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
-  background: rgba(4, 26, 56, 0.55);
+  background: rgba(4, 24, 52, 0.76);
   color: var(--color-ink);
   cursor: pointer;
   font-size: 0.8rem;
@@ -6318,7 +6365,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   padding: 3px;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
-  background: rgba(4, 26, 56, 0.55);
+  background: rgba(4, 24, 52, 0.76);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -6328,7 +6375,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: rgba(234, 252, 255, 0.72);
+  color: rgba(234, 252, 255, 0.88);
   cursor: pointer;
   font-size: 0.76rem;
   font-weight: 700;
@@ -6515,7 +6562,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
 }
 
 .reef__card-facts dt {
-  color: rgba(234, 252, 255, 0.6);
+  color: rgba(234, 252, 255, 0.8);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -6963,7 +7010,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
 }
 
 .artisan-story__facts dt {
-  color: rgba(234, 252, 255, 0.6);
+  color: rgba(234, 252, 255, 0.8);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -7017,7 +7064,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   padding: 22px;
   border: 1px solid var(--glass-border);
   border-radius: 22px;
-  background: rgba(8, 30, 62, 0.55);
+  background: rgba(7, 28, 58, 0.82);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -7248,7 +7295,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   padding: 6px 13px;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
-  background: rgba(234, 252, 255, 0.06);
+  background: rgba(4, 24, 52, 0.72);
   color: var(--color-ink);
   font: inherit;
   font-size: 0.84rem;
@@ -7259,7 +7306,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
 .shop-hero__suggest button:hover,
 .shop-hero__suggest button[aria-pressed='true'] {
   border-color: rgba(77, 255, 210, 0.5);
-  background: rgba(77, 255, 210, 0.14);
+  background: rgba(10, 70, 80, 0.86);
   transform: translateY(-2px);
 }
 
@@ -7570,7 +7617,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
 
 .shop-cat__count {
   margin-top: 2px;
-  color: rgba(234, 252, 255, 0.72);
+  color: rgba(234, 252, 255, 0.88);
   font-size: 0.8rem;
 }
 
@@ -8556,7 +8603,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   padding: 5px 12px;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
-  background: rgba(234, 252, 255, 0.06);
+  background: rgba(4, 24, 52, 0.72);
   color: var(--color-ink);
   font-size: 0.8rem;
   font-weight: 600;
@@ -8564,7 +8611,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
 
 .pd-chip--tint {
   border-color: color-mix(in srgb, var(--tint) 60%, transparent);
-  background: color-mix(in srgb, var(--tint) 22%, transparent);
+  background: color-mix(in srgb, var(--tint) 30%, rgba(4, 24, 52, 0.8));
 }
 
 .pd-info__title {
@@ -8694,7 +8741,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   padding: 0 20px;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
-  background: rgba(234, 252, 255, 0.06);
+  background: rgba(4, 24, 52, 0.72);
   color: var(--color-ink);
   font: inherit;
   font-weight: 700;
@@ -8704,7 +8751,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
 
 .pd-icon-button:hover {
   border-color: rgba(159, 216, 245, 0.45);
-  background: rgba(234, 252, 255, 0.1);
+  background: rgba(16, 52, 92, 0.86);
 }
 
 .pd-icon-button svg {
@@ -8770,8 +8817,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
 }
 
 .pd-section__head h2,
-.pd-section__row h2,
-.pd-place h2 {
+.pd-section__row h2 {
   max-width: 24ch;
   margin: 0;
   color: var(--color-ink);
@@ -8884,51 +8930,6 @@ html[data-nav='dive']::view-transition-new(page-b) {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 25%, transparent);
 }
 
-/* Place */
-.pd-place {
-  display: grid;
-  overflow: hidden;
-  border: 1px solid var(--glass-border);
-  border-radius: 30px;
-  background: linear-gradient(135deg, var(--glass-sea), var(--glass-strong));
-  box-shadow: var(--shadow-soft);
-}
-
-.pd-place__info {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 12px;
-  padding: clamp(24px, 4vw, 40px);
-}
-
-.pd-place__info address {
-  max-width: 40ch;
-  color: var(--color-ink);
-  font-style: normal;
-  line-height: 1.6;
-}
-
-.pd-place__hours {
-  margin: 0 0 6px;
-  color: var(--color-muted);
-  font-size: 0.92rem;
-}
-
-.pd-place__map {
-  min-height: 280px;
-  background: rgba(4, 26, 51, 0.6);
-}
-
-.pd-place__map iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 280px;
-  border: 0;
-  filter: saturate(0.8) contrast(1.05);
-}
-
 .pd-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -9035,10 +9036,6 @@ html[data-nav='dive']::view-transition-new(page-b) {
   .pd-info {
     position: sticky;
     top: 110px;
-  }
-
-  .pd-place {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   }
 
   .pd-dock {
@@ -9198,7 +9195,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   padding: 7px 14px;
   border: 1px solid rgba(234, 252, 255, 0.2);
   border-radius: 999px;
-  background: rgba(4, 26, 51, 0.45);
+  background: rgba(4, 24, 52, 0.72);
   color: var(--color-ink);
   font-size: 0.86rem;
   font-weight: 600;
@@ -9486,6 +9483,8 @@ html[data-nav='dive']::view-transition-new(page-b) {
 
 /* Etalase karya: expanding panels */
 .hm-case {
+  --case-ease: cubic-bezier(0.45, 0, 0.15, 1);
+  container-type: inline-size;
   display: flex;
   gap: 12px;
   height: clamp(460px, 40vw, 580px);
@@ -9501,7 +9500,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   box-shadow: 0 30px 60px -36px rgb(0 0 0 / 0.7);
   overflow: hidden;
   isolation: isolate;
-  transition: flex-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 300ms ease, box-shadow 500ms ease;
+  transition: flex-grow 760ms var(--case-ease), border-color 400ms ease, box-shadow 600ms ease;
 }
 
 .hm-case__panel[data-active] {
@@ -9510,38 +9509,56 @@ html[data-nav='dive']::view-transition-new(page-b) {
   box-shadow: 0 36px 70px -34px color-mix(in srgb, var(--tint) 45%, rgb(0 0 0 / 0.6));
 }
 
+/* The photo is always as wide as an open panel and centred: a growing panel
+   uncovers more of it instead of resizing (and re-cropping) it every frame.
+   Only its transform animates; the dimming is an overlay that fades. */
 .hm-case__photo {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 50%;
   z-index: -2;
-  width: 100%;
+  width: max(100%, calc((100cqw - 48px) * 4.6 / 8.6));
+  max-width: none;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.55) brightness(0.6);
-  transform: scale(1.12);
-  transition: filter 600ms ease, transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: translateX(-50%) scale(1.1);
+  transition: transform 900ms var(--case-ease);
 }
 
 .hm-case__panel[data-active] .hm-case__photo {
-  filter: none;
-  transform: scale(1);
+  transform: translateX(-50%) scale(1);
 }
 
-.hm-case__panel:not([data-active]):hover .hm-case__photo {
-  filter: saturate(0.85) brightness(0.75);
+.hm-case__shade,
+.hm-case__shade::after {
+  position: absolute;
+  inset: 0;
 }
 
 .hm-case__shade {
-  position: absolute;
-  inset: 0;
   z-index: -1;
   background:
     linear-gradient(180deg, rgb(4 26 51 / 0.35), transparent 26%),
     linear-gradient(180deg, transparent 40%, rgb(4 26 51 / 0.72) 66%, rgb(4 26 51 / 0.96));
 }
 
-.hm-case__panel:not([data-active]) .hm-case__shade {
-  background: linear-gradient(180deg, rgb(4 26 51 / 0.45), color-mix(in srgb, var(--tint) 24%, rgb(4 26 51 / 0.85)));
+/* collapsed: a darker, tinted veil, cross-faded rather than swapped */
+.hm-case__shade::after {
+  background: linear-gradient(
+    180deg,
+    rgb(4 26 51 / 0.55),
+    color-mix(in srgb, var(--tint) 24%, rgb(4 26 51 / 0.9))
+  );
+  content: '';
+  transition: opacity 600ms ease;
+}
+
+.hm-case__panel[data-active] .hm-case__shade::after {
+  opacity: 0;
+}
+
+.hm-case__panel:not([data-active]):hover .hm-case__shade::after {
+  opacity: 0.78;
 }
 
 /* collapsed: the whole strip is the button, label runs vertically */
@@ -9585,6 +9602,12 @@ html[data-nav='dive']::view-transition-new(page-b) {
 }
 
 /* expanded: the button shrinks into a label in the corner */
+/* a panel that just closed: its vertical label fades in once it is narrow,
+   instead of popping up at full size while the panel still shrinks */
+.hm-case__panel:not([data-active]) .hm-case__trigger {
+  animation: hm-case-label-in 420ms 320ms both;
+}
+
 .hm-case__panel[data-active] .hm-case__trigger {
   inset: 20px auto auto 20px;
   flex-direction: row;
@@ -9738,6 +9761,12 @@ html[data-nav='dive']::view-transition-new(page-b) {
   }
 }
 
+@keyframes hm-case-label-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (max-width: 760px) {
   .hm-case {
     flex-direction: column;
@@ -9747,9 +9776,23 @@ html[data-nav='dive']::view-transition-new(page-b) {
 
   .hm-case__panel {
     flex: none;
+    /* closed and open heights: HomeSections.tsx revealCasePanel mirrors them */
     height: 76px;
     border-radius: 22px;
-    transition: height 600ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 300ms ease;
+    transition: height 640ms var(--case-ease), border-color 400ms ease;
+  }
+
+  /* stacked: the photo keeps the open panel's height, centred */
+  .hm-case__photo {
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: min(520px, 132vw);
+    transform: translateY(-50%) scale(1.1);
+  }
+
+  .hm-case__panel[data-active] .hm-case__photo {
+    transform: translateY(-50%) scale(1);
   }
 
   .hm-case__panel[data-active] {
@@ -9776,10 +9819,12 @@ html[data-nav='dive']::view-transition-new(page-b) {
 @media (prefers-reduced-motion: reduce) {
   .hm-case__panel,
   .hm-case__photo,
-  .hm-case__info {
+  .hm-case__info,
+  .hm-case__shade::after {
     transition: none !important;
   }
 
+  .hm-case__trigger,
   .hm-case__panel[data-active] .hm-case__trigger {
     animation: none;
   }
@@ -9840,7 +9885,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   padding: 20px 24px;
   border: 1px solid var(--glass-border);
   border-radius: 24px;
-  background: rgba(4, 26, 51, 0.55);
+  background: rgba(4, 24, 52, 0.8);
 }
 
 .hm-impact p {
@@ -10097,13 +10142,6 @@ html[data-nav='dive']::view-transition-new(page-b) {
     min-height: 106px;
     padding: 14px;
     border-radius: 18px;
-  }
-
-  .shop-cat::before {
-    top: 12px;
-    left: 14px;
-    width: 8px;
-    height: 8px;
   }
 
   .shop-cat__name {
@@ -10933,6 +10971,62 @@ html[data-nav='dive']::view-transition-new(page-b) {
   color: rgba(225, 244, 252, 0.88);
 }
 
+/* Every other line that sits straight on the water (an audit of all pages
+   at phone and desktop widths): the same halo, and the faint 74% grey-white
+   of --color-muted lifted, so it holds up against fish and light rays.
+   Text on cards keeps its quieter grey. */
+.hm-eyebrow,
+.hm-hero__lead,
+.hm-hero__facts,
+.hm-lead,
+.hm-link,
+.hm-note,
+.shop-hero__lead,
+.shop-hero__suggest,
+.shop-pager__info,
+.shop-note,
+.pd-crumbs,
+.pd-info__price,
+.pd-info__desc,
+.pd-trust,
+.pd-note,
+.pd-eyebrow,
+.pd-section__head h2,
+.pd-section__row h2,
+.pd-link,
+.artisans-page__note,
+.artisan-detail__disclaimer,
+.about-depth,
+.about-tag,
+.about-hero__lead,
+.about-diff__intro .about-text {
+  text-shadow: var(--on-water-shadow);
+}
+
+.hm-hero__facts dt,
+.hm-lead,
+.hm-note,
+.shop-hero__lead,
+.shop-hero__suggest > span,
+.shop-pager__info,
+.shop-note,
+.pd-crumbs,
+.pd-crumbs a:not(:last-child):not(:hover),
+.pd-info__desc,
+.pd-trust,
+.pd-note,
+.product-breadcrumb,
+.artisans-page__note,
+.artisan-detail__disclaimer,
+.about-hero__lead,
+.about-diff__intro .about-text {
+  color: rgba(228, 245, 253, 0.9);
+}
+
+.hm-hero__lead {
+  color: rgba(234, 252, 255, 0.94);
+}
+
 /* navbar at the surface: a deeper band so fish behind the links stay quiet */
 .site-header:not(.site-header--scrolled):not(.site-header--menu-open) {
   background: linear-gradient(
@@ -11239,4 +11333,532 @@ html[data-nav='dive']::view-transition-new(page-b) {
   .store__welcome-hint {
     animation: none;
   }
+}
+
+/* ── Daftarkan UMKM: readable on phones ────────────────────────────────────
+   Phone browsers often skip the backdrop blur over the live sea canvas, so
+   the see-through cards let the fish show sharp behind faint grey text.
+   The cards get a nearly solid fill of their own (no blur needed) and the
+   small grey lines are lifted. */
+.registration-benefit {
+  border-color: rgba(234, 252, 255, 0.14);
+}
+
+.registration-benefit--peach {
+  background: linear-gradient(
+    135deg,
+    rgba(96, 48, 62, 0.9),
+    rgba(40, 30, 58, 0.88)
+  );
+}
+
+.registration-benefit--blue {
+  background: linear-gradient(
+    135deg,
+    rgba(18, 66, 118, 0.9),
+    rgba(8, 36, 76, 0.88)
+  );
+}
+
+.registration-benefit--sage {
+  background: linear-gradient(
+    135deg,
+    rgba(12, 82, 86, 0.9),
+    rgba(6, 44, 62, 0.88)
+  );
+}
+
+.registration-benefit__number {
+  background: rgba(245, 182, 158, 0.92);
+}
+
+.registration-benefit--blue .registration-benefit__number {
+  background: rgba(141, 185, 240, 0.92);
+}
+
+.registration-benefit--sage .registration-benefit__number {
+  background: rgba(110, 220, 196, 0.9);
+}
+
+.registration-benefit h2 {
+  color: #fff;
+  font-weight: 700;
+}
+
+.registration-benefit p,
+.registration-form-card__header > p:last-child,
+.registration-form__hint,
+.registration-form__disclaimer,
+.registration-form__privacy-note {
+  color: rgba(228, 245, 253, 0.86);
+}
+
+.registration-page__note {
+  color: rgba(228, 245, 253, 0.9);
+  text-shadow: var(--on-water-shadow);
+}
+
+.registration-form-card {
+  border-color: rgba(234, 252, 255, 0.16);
+  background: linear-gradient(
+    180deg,
+    rgba(8, 32, 66, 0.92),
+    rgba(5, 24, 52, 0.94)
+  );
+}
+
+.registration-form-card .field__input {
+  background: rgba(3, 18, 42, 0.72);
+}
+
+.registration-form-card .field__input::placeholder {
+  color: rgba(214, 238, 250, 0.62);
+}
+
+/* ── Page entrance ─────────────────────────────────────────────────────────
+   Every time a page opens, its first screen arrives in order (label, title,
+   lead, then the rest) instead of all at once. Layout.tsx puts .page-enter on
+   the page wrapper, remounted per path, so it plays on each visit. The home
+   page has its own hero entrance; photos that fly between pages (view
+   transitions) are left alone. The base delay lets the page change itself
+   (index.css, view transitions) get going first. */
+.page-enter {
+  --enter-base: 160ms;
+  --enter-gap: 90ms;
+}
+
+.page-enter :is(
+    .shop-hero__eyebrow,
+    .pd-top,
+    .product-breadcrumb,
+    .about-hero__inner .about-tag,
+    .reef__head .section-heading__eyebrow,
+    .registration-page__intro > .badge,
+    .not-found-card .section-heading__eyebrow
+  ),
+.page-enter :is(
+    .shop-hero__title,
+    .pd-info__tags,
+    .artisan-detail__hero,
+    .about-hero__title,
+    .reef__head h1,
+    .registration-page__intro > .section-heading,
+    .not-found-card h1
+  ),
+.page-enter :is(
+    .shop-hero__lead,
+    .pd-info__title,
+    .about-hero__lead,
+    .reef__head .section-heading__description,
+    .registration-benefit:nth-child(1),
+    .not-found-card p:not(.section-heading__eyebrow)
+  ),
+.page-enter :is(
+    .shop-search,
+    .pd-info__price,
+    .about-stats,
+    .reef__filters,
+    .registration-benefit:nth-child(2),
+    .not-found-card__actions
+  ),
+.page-enter :is(
+    .shop-hero__suggest,
+    .pd-info__desc,
+    .reef__view-toggle,
+    .registration-benefit:nth-child(3),
+    .registration-form-card
+  ) {
+  animation: page-item-in 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--enter-base);
+}
+
+.page-enter :is(
+    .shop-hero__title,
+    .pd-info__tags,
+    .artisan-detail__hero,
+    .about-hero__title,
+    .reef__head h1,
+    .registration-page__intro > .section-heading,
+    .not-found-card h1
+  ) {
+  animation-delay: calc(var(--enter-base) + var(--enter-gap));
+}
+
+.page-enter :is(
+    .shop-hero__lead,
+    .pd-info__title,
+    .about-hero__lead,
+    .reef__head .section-heading__description,
+    .registration-benefit:nth-child(1),
+    .not-found-card p:not(.section-heading__eyebrow)
+  ) {
+  animation-delay: calc(var(--enter-base) + var(--enter-gap) * 2);
+}
+
+.page-enter :is(
+    .shop-search,
+    .pd-info__price,
+    .about-stats,
+    .reef__filters,
+    .registration-benefit:nth-child(2),
+    .not-found-card__actions
+  ) {
+  animation-delay: calc(var(--enter-base) + var(--enter-gap) * 3);
+}
+
+.page-enter :is(
+    .shop-hero__suggest,
+    .pd-info__desc,
+    .reef__view-toggle,
+    .registration-benefit:nth-child(3),
+    .registration-form-card
+  ) {
+  animation-delay: calc(var(--enter-base) + var(--enter-gap) * 4);
+}
+
+@keyframes page-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter * {
+    animation-delay: 0s !important;
+  }
+
+  @keyframes page-item-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Store sign, counter and welcome card: text picked per stall for contrast
+   (StoreInterior.tsx signColors), so pale signs get dark lettering */
+.store__sign,
+.store__counter,
+.store__welcome {
+  color: var(--store-ink, #fff8ee);
+}
+
+.store__eyebrow,
+.store__welcome-eyebrow {
+  color: var(--store-label, var(--store-accent));
+}
+
+.store__hours,
+.store__counter p {
+  color: var(--store-ink-soft, rgba(255, 248, 238, 0.8));
+}
+
+.store__welcome-hint {
+  color: var(--store-ink-soft, rgba(255, 248, 238, 0.6));
+}
+
+.store__open-sign::before {
+  border-color: var(--store-ink-line, rgba(255, 248, 238, 0.6));
+}
+
+.store__leave {
+  border-color: var(--store-ink-line, rgba(255, 248, 238, 0.3));
+  background: var(--store-ink-faint, rgba(255, 248, 238, 0.08));
+  color: var(--store-ink, #fff8ee);
+}
+
+.store__leave:hover {
+  background: var(--store-ink-line, rgba(255, 248, 238, 0.2));
+}
+
+.store__counter .button--ghost {
+  border-color: var(--store-ink-line);
+  background: var(--store-ink-faint);
+  color: var(--store-ink);
+}
+
+.store__counter .button--ghost:hover {
+  background: var(--store-ink-line);
+}
+
+.store__tag-price {
+  color: var(--store-price, var(--store-primary));
+}
+
+/* Catalog filters on phones: four controls in one row left each dropdown
+   ~70px wide, cutting "Semua" to "Sem…" (worse with a larger system font).
+   Two per row instead: Kecamatan · Harga, then Urutkan · Favorit. */
+@media (max-width: 560px) {
+  .shop-bar__controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shop-fav-toggle {
+    justify-content: center;
+  }
+
+  /* the toggle now has half a row: room for its name again */
+  .shop-fav-toggle__label {
+    display: inline;
+  }
+
+  .shop-bar__controls .dropdown:nth-child(2) .dropdown__list {
+    right: 0;
+    left: auto;
+    transform-origin: top right;
+    translate: none;
+  }
+}
+
+/* ── Daftarkan UMKM: helpers on the form ───────────────────────────────── */
+
+/* A required field turns green once it is filled in correctly. :user-valid
+   waits for the person to touch the field, so an untouched form stays calm. */
+.registration-form .field__input:required:user-valid {
+  border-color: rgba(62, 207, 142, 0.85);
+  box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.16);
+}
+
+/* Price with its currency in front: "Rp | 150.000" */
+.price-input {
+  position: relative;
+}
+
+.price-input__prefix {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  translate: 0 -50%;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.price-input__field {
+  padding-left: 46px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Opening hours: day toggles and one opening time */
+.hours-picker {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid rgba(234, 252, 255, 0.13);
+  border-radius: 16px;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.hours-picker[data-valid] {
+  border-color: rgba(62, 207, 142, 0.85);
+  box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.16);
+}
+
+.hours-picker legend {
+  padding: 0 6px;
+}
+
+.hours-picker__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hours-picker__day {
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid rgba(234, 252, 255, 0.2);
+  border-radius: 12px;
+  background: rgba(3, 18, 42, 0.72);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.hours-picker__day[aria-pressed='true'] {
+  border-color: rgba(77, 255, 210, 0.6);
+  background: rgba(16, 92, 92, 0.85);
+  color: #fff;
+}
+
+.hours-picker__day:focus-visible {
+  outline: 2px solid var(--color-glow);
+  outline-offset: 2px;
+}
+
+.hours-picker__times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+}
+
+.hours-picker__time {
+  display: grid;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.hours-picker__time input {
+  color-scheme: dark;
+  font-variant-numeric: tabular-nums;
+}
+
+.hours-picker__dash {
+  padding-bottom: 14px;
+  color: var(--color-muted);
+}
+
+.hours-picker .registration-form__hint strong {
+  color: var(--color-ink);
+}
+
+.hours-picker .field__error,
+.hours-picker .registration-form__hint {
+  margin: 0;
+}
+
+/* Story: characters typed against the limit, "12/500" */
+.story-meter {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.story-meter__count {
+  flex: none;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.story-meter__count[data-state='short'] {
+  color: #ffc58a;
+}
+
+.story-meter__count[data-state='ok'] {
+  color: #3ecf8e;
+}
+
+.story-meter__count[data-state='full'] {
+  color: #ff9f8f;
+}
+
+/* Browser autofill (name, email, phone from the browser's memory): keep the
+   form's own dark field instead of the browser's pale fill, and count an
+   autofilled, valid required field as filled in, green like a typed one.
+   The inset shadow is the only way to paint over the autofill background. */
+.registration-form .field__input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ink);
+  caret-color: var(--color-ink);
+  -webkit-box-shadow: 0 0 0 1000px #061a36 inset;
+  box-shadow: 0 0 0 1000px #061a36 inset;
+  transition: background-color 600000s 0s;
+}
+
+.registration-form .field__input:autofill {
+  -webkit-text-fill-color: var(--color-ink);
+  caret-color: var(--color-ink);
+  box-shadow: 0 0 0 1000px #061a36 inset;
+}
+
+.registration-form .field__input:required:valid:-webkit-autofill {
+  border-color: rgba(62, 207, 142, 0.85);
+  -webkit-box-shadow:
+    0 0 0 1000px #061a36 inset,
+    0 0 0 3px rgba(62, 207, 142, 0.16);
+  box-shadow:
+    0 0 0 1000px #061a36 inset,
+    0 0 0 3px rgba(62, 207, 142, 0.16);
+}
+
+.registration-form .field__input:required:valid:autofill {
+  border-color: rgba(62, 207, 142, 0.85);
+  box-shadow:
+    0 0 0 1000px #061a36 inset,
+    0 0 0 3px rgba(62, 207, 142, 0.16);
+}
+
+/* Opening hours in groups: one row per set of days sharing a time */
+.hours-picker__group {
+  display: grid;
+  gap: 10px;
+}
+
+.hours-picker__group + .hours-picker__group {
+  padding-top: 14px;
+  border-top: 1px dashed rgba(234, 252, 255, 0.16);
+}
+
+.hours-picker__group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hours-picker__remove {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgba(234, 252, 255, 0.2);
+  border-radius: 50%;
+  background: rgba(3, 18, 42, 0.72);
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.hours-picker__remove:hover {
+  border-color: rgba(255, 159, 143, 0.6);
+  color: #ff9f8f;
+}
+
+/* a day already in another row: faint, a tap moves it here */
+.hours-picker__day[data-elsewhere] {
+  border-style: dashed;
+  opacity: 0.45;
+}
+
+.hours-picker__group .field__error {
+  margin: 0;
+}
+
+.hours-picker__add {
+  justify-self: start;
+  padding: 8px 14px;
+  border: 1px dashed rgba(77, 255, 210, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-glow);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.hours-picker__add:hover {
+  background: rgba(77, 255, 210, 0.08);
+}
+
+.hours-picker__add:focus-visible,
+.hours-picker__remove:focus-visible {
+  outline: 2px solid var(--color-glow);
+  outline-offset: 2px;
 }

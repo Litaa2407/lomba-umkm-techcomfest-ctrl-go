@@ -56,7 +56,7 @@ const ZONES: Zone[] = [
     to: 0.36,
     pick: () => (Math.random() < 0.6 ? SPECIES.sardine : SPECIES.fusilier),
     size: [9, 14],
-    count: [14, 24],
+    count: [9, 15],
     speed: [22, 46],
   },
   {
@@ -93,8 +93,9 @@ const ZONES: Zone[] = [
   },
 ]
 
-// Which zones get how many schools (phones get fewer)
-const ZONE_PLAN = { wide: [6, 4, 3, 2, 2], narrow: [4, 2, 2, 1, 1] }
+// Which zones get how many schools (phones get fewer). The surface keeps
+// only a few small schools: more crowded the open water behind the text
+const ZONE_PLAN = { wide: [3, 4, 3, 2, 2], narrow: [2, 2, 2, 1, 1] }
 const ZONE_FADE = 0.08
 
 const between = ([min, max]: [number, number]) => min + Math.random() * (max - min)
@@ -357,6 +358,20 @@ export default function DeepSeaBackground({
 
       const motion = reducedMotion ? 0 : 1
 
+      // Sea life stays under the water. A page whose top is above the
+      // surface (the home hero: sky and city, then the waterline) marks it
+      // with data-sea-surface; nothing swims or drifts above its bottom edge
+      const surface = document
+        .querySelector('[data-sea-surface]')
+        ?.getBoundingClientRect().bottom
+      const underwaterTop = surface && surface > 0 ? Math.min(surface, height) : 0
+      context.save()
+      if (underwaterTop > 0) {
+        context.beginPath()
+        context.rect(0, underwaterTop, width, height - underwaterTop)
+        context.clip()
+      }
+
       // Fish by depth: each school shows only around its own zone
       const water = colorAt(progress)
       const shares = ZONES.map((zone) => zoneShare(zone, progress))
@@ -535,6 +550,9 @@ export default function DeepSeaBackground({
 
         context.restore()
       }
+
+      // end of the underwater clip
+      context.restore()
 
       // The footer is the seabed: kelp, sand and critters rise into view at
       // the end of every page, and stay up on the deepest stretch of a long one

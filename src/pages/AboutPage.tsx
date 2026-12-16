@@ -242,18 +242,20 @@ export function AboutPage() {
                   Craft
                 </span>
               </h2>
-              <p className="about-text">
-                <strong>Suro</strong> diambil dari Suroboyo, sebutan akrab
-                untuk Surabaya. Nama kota ini lekat dengan legenda Sura, si ikan
-                hiu, dan Baya, si buaya. Karena itu seluruh situs ini terasa
-                seperti menyelam di laut.
-              </p>
-              <p className="about-text">
-                <strong>Craft</strong> berarti kerajinan: karya yang dibuat
-                dengan tangan, waktu, dan ketekunan. Gabungannya adalah janji
-                kami, yaitu menampilkan kerajinan yang benar-benar lahir di
-                Surabaya.
-              </p>
+              <div className="about-name__story">
+                <p className="about-text">
+                  <strong>Suro</strong> diambil dari Suroboyo, sebutan akrab
+                  untuk Surabaya. Nama kota ini lekat dengan legenda Sura, si ikan
+                  hiu, dan Baya, si buaya. Karena itu seluruh situs ini terasa
+                  seperti menyelam di laut.
+                </p>
+                <p className="about-text">
+                  <strong>Craft</strong> berarti kerajinan: karya yang dibuat
+                  dengan tangan, waktu, dan ketekunan. Gabungannya adalah janji
+                  kami, yaitu menampilkan kerajinan yang benar-benar lahir di
+                  Surabaya.
+                </p>
+              </div>
             </Reveal>
           </div>
         </Container>

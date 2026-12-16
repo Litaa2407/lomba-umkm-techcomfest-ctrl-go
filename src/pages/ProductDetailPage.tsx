@@ -22,6 +22,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
+import { StoreVisitCard } from '../components/artisans/StoreVisitCard'
 import { craftProcesses } from '../data/artisanStories'
 import {
   formatRupiah,
@@ -365,37 +366,15 @@ export function ProductDetailPage() {
           </ol>
         </section>
 
-        <section className="pd-section" aria-labelledby="pd-place-title">
-          <Reveal className="pd-place">
-            <div className="pd-place__info">
-              <p className="pd-eyebrow">Lokasi toko</p>
-              <h2 id="pd-place-title">Mampir ke {artisan.name}.</h2>
-              <address>{artisan.address}</address>
-              <p className="pd-place__hours">
-                <span aria-hidden="true">🕘</span> {artisan.operatingHours}
-              </p>
-              <a
-                className="button button--glass button--md"
-                href={product.gmaps_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Petunjuk arah <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-            {embedUrl && (
-              <div className="pd-place__map">
-                <iframe
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  src={embedUrl}
-                  title={`Peta lokasi ${artisan.name}`}
-                />
-              </div>
-            )}
-          </Reveal>
-        </section>
+        <Reveal className="pd-section">
+          <StoreVisitCard
+            artisan={artisan}
+            eyebrow="Lokasi toko"
+            headingId="pd-place-title"
+            mapsUrl={product.gmaps_url}
+            embedUrl={embedUrl}
+          />
+        </Reveal>
 
         <section className="pd-section pd-process" aria-labelledby="pd-process-title">
           <Reveal className="pd-section__head">

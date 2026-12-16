@@ -18,33 +18,13 @@ import {
 } from '../data/artisanStories'
 import { artisans, formatRupiah, products } from '../data/products'
 import { Tone } from '../components/ui/Tone'
+import { StoreVisitCard } from '../components/artisans/StoreVisitCard'
 
 function artisanMapEmbedUrl(gmapsUrl: string) {
   const query = new URL(gmapsUrl).searchParams.get('query')
   return query
     ? `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=16&ie=UTF8&iwloc=&output=embed&hl=id`
     : ''
-}
-
-// "Senin–Sabtu 09.00–17.00, Minggu tutup." → one row per stretch of days.
-// A comma only ends a row once that row has its hours ("Senin, Rabu–Minggu
-// 11.00–18.00" stays together).
-function hourRows(text: string) {
-  const rows: { days: string; hours: string }[] = []
-  let pending = ''
-  for (const part of text.replace(/\.$/, '').split(/,\s*/)) {
-    pending = pending ? `${pending}, ${part}` : part
-    if (!/\d|tutup/i.test(part)) continue
-    const match = pending.match(/^(.*?)\s+(\d{2}\.\d{2}–\d{2}\.\d{2}|tutup)$/i)
-    rows.push(
-      match
-        ? { days: match[1], hours: match[2] }
-        : { days: pending, hours: '' },
-    )
-    pending = ''
-  }
-  if (pending) rows.push({ days: pending, hours: '' })
-  return rows
 }
 
 export function ArtisanDetailPage() {
@@ -283,63 +263,13 @@ export function ArtisanDetailPage() {
             ' Cerita khusus dari pengrajin belum tersedia.'}
         </p>
 
-        <section
-          className="artisan-visit"
-          aria-labelledby="artisan-visit-title"
-        >
-          <div className="artisan-visit__details">
-            <p className="section-heading__eyebrow">Kunjungi toko</p>
-            <h2 id="artisan-visit-title">
-              Mampir ke <Tone>{artisan.name}</Tone>
-            </h2>
-            <div className="artisan-visit__row">
-              <span className="artisan-visit__icon" aria-hidden="true">
-                📍
-              </span>
-              <div>
-                <h3>Alamat</h3>
-                <address>{artisan.address}</address>
-              </div>
-            </div>
-            <div className="artisan-visit__row">
-              <span className="artisan-visit__icon" aria-hidden="true">
-                🕘
-              </span>
-              <div>
-                <h3>Jam operasional</h3>
-                <dl className="artisan-visit__hours">
-                  {hourRows(artisan.operatingHours).map((row) => (
-                    <div key={row.days}>
-                      <dt>{row.days}</dt>
-                      <dd data-closed={/tutup/i.test(row.hours) || undefined}>
-                        {/tutup/i.test(row.hours) ? 'Tutup' : row.hours}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </div>
-            {artisan.gmaps_url && (
-              <a
-                className="button button--primary button--md artisan-visit__maps"
-                href={artisan.gmaps_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Buka di Google Maps <span aria-hidden="true">↗</span>
-              </a>
-            )}
-          </div>
-          {mapEmbedUrl && (
-            <iframe
-              className="artisan-visit__map"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              src={mapEmbedUrl}
-              title={`Peta lokasi ${artisan.name}`}
-            />
-          )}
-        </section>
+        <StoreVisitCard
+          artisan={artisan}
+          eyebrow="Kunjungi toko"
+          headingId="artisan-visit-title"
+          mapsUrl={artisan.gmaps_url}
+          embedUrl={mapEmbedUrl}
+        />
 
         <section
           className="artisan-story"

@@ -136,6 +136,10 @@ export function Layout() {
           >
             <motion.div
               key={location.pathname}
+              // Each page's first screen swims in piece by piece (index.css).
+              // Keyed by path, so it plays again on every page; held until the
+              // intro has drained away on the first visit
+              className={introDone ? 'page-enter' : undefined}
               initial={
                 prefersReducedMotion || supportsViewTransition
                   ? false

@@ -6,6 +6,7 @@ import {
 } from 'motion/react'
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -30,6 +31,7 @@ import { Container } from '../ui/Container'
 import { Reveal } from '../ui/Reveal'
 import { useIntroDone } from '../layout/introState'
 import { TypewriterHeadline } from './TypewriterHeadline'
+import { scrollToY } from '../layout/smoothScroll'
 import { Tone } from '../ui/Tone'
 
 const heroEase = [0.2, 0.8, 0.2, 1] as const
@@ -181,6 +183,8 @@ export function HeroSection() {
     <section
       className="home-hero hm-hero"
       aria-labelledby="home-hero-title"
+      // the waterline: the sea canvas keeps its fish below this section
+      data-sea-surface
       data-mascot-topic="welcome"
     >
       <motion.img
@@ -351,8 +355,51 @@ export function CategoriesSection() {
 
 /* ------------------------------------------------------------------ */
 
+// Phones stack the showcase panels, and opening one closes the open one
+// above it, so the panel under the finger can slide off screen. After a tap
+// the page scrolls, only if needed, to show the whole panel just below the
+// navbar. The sizes mirror the stacked .hm-case rules in index.css.
+const CASE_STACKED = '(max-width: 760px)'
+const CASE_CLOSED_HEIGHT = 76
+const caseOpenHeight = () => Math.min(520, window.innerWidth * 1.32)
+
+function revealCasePanel(list: HTMLElement, index: number, smooth: boolean) {
+  if (!window.matchMedia(CASE_STACKED).matches) return
+  // Where the panel will sit once the animation ends: every panel above it
+  // is closed by then
+  const gap = parseFloat(getComputedStyle(list).rowGap) || 0
+  const top =
+    list.getBoundingClientRect().top +
+    window.scrollY +
+    index * (CASE_CLOSED_HEIGHT + gap)
+  const bottom = top + caseOpenHeight()
+  const header = document.querySelector('.site-header')
+  const minTop = window.scrollY + (header?.getBoundingClientRect().height ?? 0) + 12
+  const maxBottom = window.scrollY + window.innerHeight - 12
+
+  if (top >= minTop && bottom <= maxBottom) return // already in full view
+  const toShowTop = window.scrollY + (top - minTop)
+  const toShowBottom = window.scrollY + (bottom - maxBottom)
+  // Hidden above, or too tall to fit: line its top up under the navbar.
+  // Cut off below: scroll just far enough to show its bottom edge.
+  scrollToY(top < minTop ? toShowTop : Math.min(toShowBottom, toShowTop), {
+    smooth,
+  })
+}
+
 export function FeaturedSection() {
   const [active, setActive] = useState(0)
+  const reduceMotion = useReducedMotion() ?? false
+  const openCase = (index: number, trigger: HTMLElement) => {
+    if (index === active) return
+    setActive(index)
+    const list = trigger.closest<HTMLElement>('.hm-case')
+    if (list) revealCasePanel(list, index, !reduceMotion)
+  }
+  // Hover intent: a mouse sweeping across the strips on its way elsewhere
+  // should not set off every panel in turn
+  const hoverTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), [])
 
   return (
     <section
@@ -387,8 +434,14 @@ export function FeaturedSection() {
                   { '--tint': categoryLook[category].tint } as CSSProperties
                 }
                 onPointerEnter={(event) => {
-                  if (event.pointerType === 'mouse') setActive(index)
+                  if (event.pointerType !== 'mouse') return
+                  window.clearTimeout(hoverTimer.current)
+                  hoverTimer.current = window.setTimeout(
+                    () => setActive(index),
+                    110,
+                  )
                 }}
+                onPointerLeave={() => window.clearTimeout(hoverTimer.current)}
               >
                 <img
                   className="hm-case__photo"
@@ -403,8 +456,11 @@ export function FeaturedSection() {
                   className="hm-case__trigger"
                   aria-expanded={isActive}
                   aria-controls={infoId}
-                  onClick={() => setActive(index)}
-                  onFocus={() => setActive(index)}
+                  // A tap focuses the strip first, and the strip shrinks into
+                  // the corner label at once, so the click that follows may
+                  // miss it: the panel opens (and is scrolled to) on either
+                  onClick={(event) => openCase(index, event.currentTarget)}
+                  onFocus={(event) => openCase(index, event.currentTarget)}
                 >
                   <span className="hm-case__num" aria-hidden="true">
                     {String(index + 1).padStart(2, '0')}

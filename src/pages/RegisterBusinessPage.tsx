@@ -5,6 +5,11 @@ import { Card } from '../components/ui/Card'
 import { Container } from '../components/ui/Container'
 import { Input } from '../components/ui/Input'
 import { SectionHeading } from '../components/ui/SectionHeading'
+import {
+  OperatingHoursPicker,
+  PriceInput,
+  StoryField,
+} from '../components/registration/RegistrationFields'
 import { craftCategories, formatRupiah } from '../data/products'
 
 const benefits = [
@@ -66,6 +71,37 @@ type SubmissionState = 'idle' | 'success'
 
 const ADMIN_WHATSAPP_NUMBER = '6289514770503'
 
+const PHONE_HINT =
+  'Masukkan nomor WhatsApp Indonesia yang valid, misalnya 0812 3456 7890.'
+
+// 0812…, 62812… or +62 812…, as one Indonesian mobile number
+function normalizePhone(phone: string) {
+  const digits = phone.replace(/\D/g, '')
+  return digits.startsWith('0') ? `62${digits.slice(1)}` : digits
+}
+
+const MAPS_HINT =
+  'Tempel tautan dari Google Maps, misalnya https://maps.app.goo.gl/...'
+
+// The share links Google Maps gives: maps.app.goo.gl, goo.gl/maps,
+// google.com/maps or maps.google.com
+function isMapsLink(value: string) {
+  try {
+    const url = new URL(value.trim())
+    const host = url.hostname.replace(/^www\./, '')
+    return (
+      host === 'maps.app.goo.gl' ||
+      host === 'maps.google.com' ||
+      (host === 'goo.gl' && url.pathname.startsWith('/maps')) ||
+      (/^google\.[a-z.]+$/.test(host) && url.pathname.startsWith('/maps'))
+    )
+  } catch {
+    return false
+  }
+}
+
+const isValidPhone = (phone: string) => /^628\d{8,11}$/.test(normalizePhone(phone))
+
 function createWhatsAppUrl(message: string) {
   return `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 }
@@ -74,7 +110,6 @@ export function RegisterBusinessPage() {
   const [submissionState, setSubmissionState] =
     useState<SubmissionState>('idle')
   const [phoneError, setPhoneError] = useState<string>()
-  const [locationError, setLocationError] = useState<string>()
   const [productCount, setProductCount] = useState(1)
   const [submissionId, setSubmissionId] = useState('')
   const [whatsappUrl, setWhatsappUrl] = useState('')
@@ -84,10 +119,7 @@ export function RegisterBusinessPage() {
 
     const formData = new FormData(event.currentTarget)
     const phone = String(formData.get('whatsapp') ?? '')
-    const phoneDigits = phone.replace(/\D/g, '')
-    const normalizedPhone = phoneDigits.startsWith('0')
-      ? `62${phoneDigits.slice(1)}`
-      : phoneDigits
+    const normalizedPhone = normalizePhone(phone)
     const neighborhood = String(formData.get('neighborhood') ?? '').trim()
     const address = String(formData.get('address') ?? '').trim()
     const mapsUrl = String(formData.get('mapsUrl') ?? '').trim()
@@ -96,24 +128,17 @@ export function RegisterBusinessPage() {
     const productMaterials = formData.getAll('productMaterials')
     const sampleProducts = productNames.map((name, index) => ({
       name: String(name).trim(),
-      price: Number(productPrices[index]),
+      // typed with thousands dots ("150.000")
+      price: Number(String(productPrices[index]).replace(/\D/g, '')),
       materials: String(productMaterials[index]).trim(),
     }))
 
-    if (!/^628\d{8,11}$/.test(normalizedPhone)) {
-      setPhoneError(
-        'Masukkan nomor WhatsApp Indonesia yang valid, misalnya 0812 3456 7890.',
-      )
-      return
-    }
-
-    if (!address && !mapsUrl) {
-      setLocationError('Isi alamat usaha atau tautan Google Maps.')
+    if (!isValidPhone(phone)) {
+      setPhoneError(PHONE_HINT)
       return
     }
 
     setPhoneError(undefined)
-    setLocationError(undefined)
 
     const id = `SC-${Date.now().toString(36).toUpperCase()}-${Math.random()
       .toString(36)
@@ -133,8 +158,8 @@ export function RegisterBusinessPage() {
       `Nama UMKM: ${String(formData.get('businessName') ?? '').trim()}`,
       `Kategori: ${String(formData.get('category') ?? '')}`,
       `Kecamatan: ${neighborhood}`,
-      `Alamat: ${address || 'Tidak dicantumkan'}`,
-      `Google Maps: ${mapsUrl || 'Tidak dicantumkan'}`,
+      `Alamat: ${address}`,
+      `Google Maps: ${mapsUrl}`,
       `Jam buka: ${String(formData.get('operatingHours') ?? '').trim()}`,
       `WhatsApp usaha: +${normalizedPhone}`,
       `Email: ${String(formData.get('email') ?? '').trim() || 'Tidak dicantumkan'}`,
@@ -161,7 +186,6 @@ export function RegisterBusinessPage() {
     setWhatsappUrl('')
     setProductCount(1)
     setPhoneError(undefined)
-    setLocationError(undefined)
   }
 
   const statusWhatsappUrl = createWhatsAppUrl(
@@ -326,7 +350,14 @@ export function RegisterBusinessPage() {
                     label="Nomor WhatsApp *"
                     maxLength={24}
                     name="whatsapp"
-                    onChange={() => setPhoneError(undefined)}
+                    onChange={(event) => {
+                      setPhoneError(undefined)
+                      // the field counts as filled in (and turns green) only
+                      // once it holds a whole, valid number
+                      event.currentTarget.setCustomValidity(
+                        isValidPhone(event.currentTarget.value) ? '' : PHONE_HINT,
+                      )
+                    }}
                     placeholder="Contoh: 0812 3456 7890"
                     required
                     type="tel"
@@ -349,53 +380,45 @@ export function RegisterBusinessPage() {
                 </div>
 
                 <section className="registration-form__location">
-                  <h3 className="field__label">
-                    Alamat usaha atau tautan Google Maps *
-                  </h3>
+                  <h3 className="field__label">Lokasi usaha *</h3>
                   <div className="registration-form__grid registration-form__location-grid">
                     <Input
                       autoComplete="street-address"
-                      aria-describedby={`business-location-hint${locationError ? ' business-location-error' : ''}`}
-                      aria-invalid={locationError ? true : undefined}
+                      aria-describedby="business-location-hint"
                       id="business-address"
-                      label="Alamat lengkap"
+                      label="Alamat lengkap *"
+                      minLength={10}
                       name="address"
-                      onChange={() => setLocationError(undefined)}
                       placeholder="Nama jalan, nomor, kelurahan"
+                      required
+                      title="Tulis alamat lengkap, minimal 10 karakter"
                     />
                     <Input
-                      aria-describedby={`business-location-hint${locationError ? ' business-location-error' : ''}`}
-                      aria-invalid={locationError ? true : undefined}
+                      aria-describedby="business-location-hint"
                       id="business-maps"
-                      label="Tautan Google Maps"
+                      inputMode="url"
+                      label="Tautan Google Maps *"
                       name="mapsUrl"
-                      onChange={() => setLocationError(undefined)}
+                      onChange={(event) =>
+                        // only a Google Maps link turns the field green
+                        event.currentTarget.setCustomValidity(
+                          isMapsLink(event.currentTarget.value)
+                            ? ''
+                            : MAPS_HINT,
+                        )
+                      }
                       placeholder="https://maps.app.goo.gl/..."
+                      required
                       type="url"
                     />
                   </div>
                   <span className="registration-form__hint" id="business-location-hint">
-                    Isi minimal salah satu: alamat lengkap atau tautan Maps.
+                    Buka lokasi usahamu di Google Maps, tekan Bagikan, lalu
+                    salin tautannya ke sini.
                   </span>
-                  {locationError && (
-                    <p
-                      className="field__error"
-                      id="business-location-error"
-                      role="alert"
-                    >
-                      {locationError}
-                    </p>
-                  )}
                 </section>
 
-                <Input
-                  autoComplete="off"
-                  id="business-hours"
-                  label="Jam buka *"
-                  name="operatingHours"
-                  placeholder="Contoh: Senin–Sabtu, 09.00–17.00"
-                  required
-                />
+                <OperatingHoursPicker />
 
                 <fieldset
                   aria-describedby="registration-products-hint"
@@ -421,15 +444,9 @@ export function RegisterBusinessPage() {
                           placeholder="Contoh: Tas anyaman"
                           required
                         />
-                        <Input
+                        <PriceInput
                           id={`product-price-${index}`}
-                          label="Harga (Rp) *"
-                          min={0}
                           name="productPrice"
-                          placeholder="Contoh: 150000"
-                          required
-                          step={1}
-                          type="number"
                         />
                         <Input
                           id={`product-materials-${index}`}
@@ -473,28 +490,7 @@ export function RegisterBusinessPage() {
                   </p>
                 </fieldset>
 
-                <div className="field registration-form__story-field">
-                  <label className="field__label" htmlFor="business-story">
-                    Cerita singkat tentang usahamu *
-                  </label>
-                  <textarea
-                    aria-describedby="business-story-hint"
-                    className="field__input registration-form__textarea"
-                    id="business-story"
-                    maxLength={500}
-                    minLength={20}
-                    name="story"
-                    placeholder="Ceritakan jenis kerajinan, bahan, dan proses pembuatannya."
-                    required
-                    rows={4}
-                  />
-                  <span
-                    className="registration-form__hint"
-                    id="business-story-hint"
-                  >
-                    Minimal 20 karakter, maksimal 500 karakter.
-                  </span>
-                </div>
+                <StoryField />
 
                 <div className="registration-form__privacy">
                   <p className="registration-form__privacy-note">

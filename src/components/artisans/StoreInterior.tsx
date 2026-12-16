@@ -22,6 +22,57 @@ type StoreInteriorProps = {
   onLeave: () => void
 }
 
+// Each stall paints its sign and counter in its own colours, some of them
+// pale (Tenostori's cream). The text on them is picked for contrast instead
+// of always being white, and a theme colour is used for small text only
+// where it stays readable on that background.
+const INK_DARK = '#2a1d16'
+const INK_LIGHT = '#fff8ee'
+const TAG_PAPER = '#fffaf0'
+
+function luminance(hex: string) {
+  const value = hex.replace('#', '')
+  const full =
+    value.length === 3
+      ? value
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : value
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(full.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+function signColors(palette: ShopTheme['palette']) {
+  const ink =
+    contrast(INK_DARK, palette.secondary) > contrast(INK_LIGHT, palette.secondary)
+      ? INK_DARK
+      : INK_LIGHT
+  const rgb = ink === INK_DARK ? '42, 29, 22' : '255, 248, 238'
+  const label =
+    [palette.accent, palette.primary].find(
+      (color) => contrast(color, palette.secondary) >= 3,
+    ) ?? ink
+  const price =
+    contrast(palette.primary, TAG_PAPER) >= 4.5 ? palette.primary : INK_DARK
+  return {
+    '--store-ink': ink,
+    '--store-ink-soft': `rgba(${rgb}, 0.84)`,
+    '--store-ink-faint': `rgba(${rgb}, 0.1)`,
+    '--store-ink-line': `rgba(${rgb}, 0.32)`,
+    '--store-label': label,
+    '--store-price': price,
+  }
+}
+
 const phoneQuery = '(max-width: 520px)'
 const tabletQuery = '(max-width: 860px)'
 
@@ -119,6 +170,7 @@ export function StoreInterior({
           '--store-secondary': palette.secondary,
           '--store-accent': palette.accent,
           '--store-wall': palette.wall,
+          ...signColors(palette),
         } as CSSProperties
       }
       transition={{ duration: reducedMotion ? 0 : 0.25 }}
