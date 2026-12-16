@@ -342,7 +342,7 @@ button {
   align-items: center;
   gap: 9px;
   margin: 0;
-  color: var(--color-sea-light);
+  color: var(--color-kelp);
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -414,24 +414,17 @@ button {
     radial-gradient(ellipse 80% 55% at 50% -5%, rgba(120, 220, 245, 0.45), transparent 70%),
     linear-gradient(180deg, #1484ac 0%, #0b5a8e 38%, #072e5e 72%, #041a3a 100%);
   color: #fff;
-  will-change: transform;
+  will-change: transform, opacity;
 }
 
-/* While the curtain slides away: no blending, blurring or moving parts
-   inside it, so the browser only has to move one flat layer */
-.page-intro--leaving .page-intro__rays,
-.page-intro--leaving .page-intro__caustics,
-.page-intro--leaving .page-intro__bubbles,
-.page-intro--leaving .page-intro__ring {
-  display: none;
+/* While the intro fades away (as one composited layer, its sea still
+   moving): the page underneath can already be used */
+.page-intro--leaving {
+  pointer-events: none;
 }
 
-.page-intro--leaving *,
-.page-intro--leaving *::before,
-.page-intro--leaving *::after {
-  animation-play-state: paused !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+.page-intro--leaving .page-intro__skip {
+  visibility: hidden;
 }
 
 .page-intro__rays,
@@ -909,6 +902,8 @@ button {
   display: grid;
   gap: 8px;
   padding-top: 18px;
+  /* Room for the corner mascot, which stands over this row */
+  padding-right: clamp(96px, 11vw, 150px);
   border-top: 1px solid rgba(234, 252, 255, 0.16);
   color: var(--color-muted);
   font-size: 0.74rem;
@@ -917,6 +912,59 @@ button {
 
 .footer__bottom p {
   margin: 0;
+}
+
+/* Team credit: the team name typed out as two keyboard keys */
+.footer__bottom .footer__credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--color-muted);
+}
+
+.footer__credit-school {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.keycaps {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-muted);
+  font-weight: 700;
+}
+
+.keycaps kbd {
+  display: inline-grid;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 7px;
+  place-items: center;
+  border: 1px solid rgba(234, 252, 255, 0.24);
+  border-bottom-width: 3px;
+  border-radius: 7px;
+  background: rgba(234, 252, 255, 0.07);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.keycaps--large {
+  gap: 10px;
+  font-size: 1.4rem;
+}
+
+.keycaps--large kbd {
+  min-width: 64px;
+  height: 50px;
+  padding: 0 16px;
+  border-bottom-width: 5px;
+  border-radius: 12px;
+  font-size: 1.3rem;
 }
 
 /* Temporary preview for the design-system stage */
@@ -1527,11 +1575,10 @@ button {
 
 .artisan-detail__hero {
   display: grid;
-  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 18px;
+  gap: clamp(20px, 3vw, 36px);
   margin-bottom: 24px;
-  padding: clamp(24px, 5vw, 42px);
+  padding: clamp(18px, 3.5vw, 32px);
   border: 1px solid rgba(234, 252, 255, 0.13);
   border-radius: 32px;
   background: rgba(8, 30, 62, 0.62);
@@ -1550,9 +1597,265 @@ button {
 }
 
 .artisan-detail__hero h1 {
-  margin: 12px 0 6px;
+  margin: 10px 0 4px;
   color: var(--color-ink);
-  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.artisan-detail__intro {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.artisan-detail__identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.artisan-detail__identity > div {
+  min-width: 0;
+}
+
+.artisan-detail__identity .badge + .badge {
+  margin-left: 6px;
+}
+
+/* Three quick facts in a row, divided by thin lines */
+.artisan-detail__quick {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  border: 1px solid rgba(234, 252, 255, 0.1);
+  border-radius: 18px;
+  background: rgba(4, 22, 46, 0.45);
+}
+
+.artisan-detail__quick > div {
+  padding: 12px 16px;
+}
+
+.artisan-detail__quick > div + div {
+  border-left: 1px solid rgba(234, 252, 255, 0.1);
+}
+
+.artisan-detail__quick dt {
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.artisan-detail__quick dd {
+  margin: 3px 0 0;
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.artisan-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.artisan-detail__actions .button {
+  text-decoration: none;
+}
+
+/* Cover of the artisan's own works: one tall photo and two stacked */
+.artisan-detail__cover {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-height: 260px;
+}
+
+.artisan-detail__cover[data-count='1'] {
+  grid-template-columns: 1fr;
+}
+
+.artisan-detail__cover[data-count='2'] {
+  grid-template-columns: 1fr 1fr;
+}
+
+.artisan-detail__cover-item {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.artisan-detail__cover-item:first-child {
+  grid-row: 1 / -1;
+}
+
+.artisan-detail__cover[data-count='2'] .artisan-detail__cover-item {
+  grid-row: 1 / -1;
+}
+
+.artisan-detail__cover-item img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.artisan-detail__cover-item:hover img {
+  transform: scale(1.05);
+}
+
+.artisan-detail__cover-name {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  padding: 24px 12px 10px;
+  background: linear-gradient(180deg, transparent, rgba(3, 18, 38, 0.85));
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .artisan-detail__hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .artisan-detail__cover {
+    height: 100%;
+    min-height: 300px;
+  }
+}
+
+/* Visiting the store: address and hours beside the map, one card */
+.artisan-visit {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+  padding: clamp(18px, 3vw, 26px);
+  border: 1px solid var(--glass-border);
+  border-radius: 26px;
+  background: rgba(8, 30, 62, 0.62);
+  box-shadow: var(--shadow-card);
+}
+
+.artisan-visit__details {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.artisan-visit__details > .section-heading__eyebrow {
+  margin: 0;
+}
+
+.artisan-visit h2 {
+  margin: 0 0 4px;
+  color: var(--color-ink);
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.artisan-visit__row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.artisan-visit__icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(234, 252, 255, 0.08);
+  font-size: 1rem;
+}
+
+.artisan-visit h3 {
+  margin: 0 0 3px;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.artisan-visit address {
+  color: var(--color-ink);
+  font-style: normal;
+  line-height: 1.55;
+}
+
+.artisan-visit__hours {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.artisan-visit__hours > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(234, 252, 255, 0.1);
+}
+
+.artisan-visit__hours > div:last-child {
+  border-bottom: 0;
+}
+
+.artisan-visit__hours dt {
+  color: var(--color-ink);
+}
+
+.artisan-visit__hours dd {
+  margin: 0;
+  color: var(--color-glow);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.artisan-visit__hours dd[data-closed] {
+  color: #ff9f8f;
+}
+
+.artisan-visit__maps {
+  width: fit-content;
+  margin-top: 4px;
+  text-decoration: none;
+}
+
+.artisan-visit__map {
+  display: block;
+  width: 100%;
+  min-height: 240px;
+  height: 100%;
+  border: 0;
+  border-radius: 18px;
+  background: var(--glass-blue);
+}
+
+@media (min-width: 860px) {
+  .artisan-visit {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
 }
 
 .artisan-detail__hero p,
@@ -1562,12 +1865,6 @@ button {
   margin: 0;
   color: var(--color-muted);
   line-height: 1.7;
-}
-
-.artisan-detail__products-link {
-  width: fit-content;
-  margin-top: 12px;
-  text-decoration: none;
 }
 
 .artisan-detail__maps-link {
@@ -1595,16 +1892,6 @@ button {
   color: var(--color-muted);
   font-size: 0.88rem;
   line-height: 1.6;
-}
-
-.artisan-detail__info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.artisan-detail__info-card {
-  padding: 24px;
 }
 
 .artisan-detail__story {
@@ -2241,6 +2528,35 @@ button {
   transform: scale(1.05);
 }
 
+/* Colored key phrases in headings (Tone.tsx). Static gradient text: no
+   cost after the first paint. The parent's text shadow would show through
+   the transparent glyphs and muddy them, so the phrase drops it. */
+.tone {
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: transparent;
+  text-shadow: none;
+}
+
+.tone--coral {
+  background-image: linear-gradient(100deg, #ffd6c4 0%, var(--color-coral-light) 45%, #ff9a76 100%);
+}
+
+.tone--sea {
+  background-image: linear-gradient(100deg, var(--color-glow) 0%, #7fe9f0 50%, var(--color-sea-light) 100%);
+}
+
+.tone--gold {
+  background-image: linear-gradient(100deg, #fff0b8 0%, #ffd27a 50%, var(--color-coral-light) 100%);
+}
+
+/* The home headline's last word (cerita, asal-usul, ...) in coral */
+.home-hero__typewriter-word-content {
+  color: var(--color-coral-light);
+}
+
 /* Catalog */
 .catalog-page,
 .product-detail-page {
@@ -2357,6 +2673,7 @@ button {
 }
 
 .product-card {
+  position: relative;
   min-width: 0;
   --category-tint: #f5b69e;
 }
@@ -2407,6 +2724,79 @@ button {
   height: 5px;
   background: var(--category-tint);
   content: '';
+}
+
+/* Shown on works opened before, in this browser */
+.product-card__viewed {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(4, 26, 51, 0.78);
+  color: #dff6ff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Heart: save a work to favourites */
+.favorite-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.favorite-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.favorite-button[aria-pressed='true'] {
+  color: #ff8a9a;
+}
+
+.favorite-button[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.product-card__favorite {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(234, 252, 255, 0.2);
+  border-radius: 50%;
+  background: rgba(4, 26, 51, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.product-card__favorite:hover {
+  background: rgba(4, 26, 51, 0.85);
+  transform: scale(1.08);
+}
+
+.product-card__favorite:focus-visible {
+  outline: 2px solid var(--color-glow);
+  outline-offset: 2px;
 }
 
 .product-card__category {
@@ -4254,18 +4644,8 @@ button {
 }
 
 @media (max-width: 760px) {
-  .artisans-grid,
-  .artisan-detail__info-grid {
+  .artisans-grid {
     grid-template-columns: 1fr;
-  }
-
-  .artisan-detail__hero {
-    grid-template-columns: auto 1fr;
-  }
-
-  .artisan-detail__hero > .badge {
-    grid-column: 1 / -1;
-    justify-self: start;
   }
 }
 
@@ -4290,56 +4670,49 @@ button {
   }
 
   .artisan-detail__hero {
-    grid-template-columns: 44px minmax(0, 1fr);
-    align-items: center;
-    justify-items: start;
-    gap: 10px;
-    margin-bottom: 16px;
-    padding: 12px 14px;
-    border-radius: 16px;
+    gap: 16px;
+    padding: 14px;
+    border-radius: 22px;
+  }
+
+  .artisan-detail__identity {
+    gap: 12px;
   }
 
   .artisan-detail__logo {
-    width: 44px;
-    height: 44px;
-    padding: 4px;
-  }
-
-  .artisan-detail__hero > div {
-    min-width: 0;
-  }
-
-  .artisan-detail__hero > div > .badge {
-    display: inline-flex;
-    margin-bottom: 4px;
-    padding: 4px 8px;
-    font-size: 0.62rem;
+    width: 56px;
+    height: 56px;
+    padding: 5px;
   }
 
   .artisan-detail__hero h1 {
-    margin: 0 0 2px;
-    overflow: hidden;
-    font-size: 1.08rem;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 1.5rem;
   }
 
   .artisan-detail__hero p {
-    overflow: hidden;
-    font-size: 0.72rem;
-    line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.82rem;
   }
 
-  .artisan-detail__products-link {
-    display: none;
+  .artisan-detail__quick > div {
+    padding: 9px 10px;
   }
 
-  .artisan-detail__hero > .badge {
-    grid-column: 1 / -1;
-    font-size: 0.68rem;
+  .artisan-detail__quick dt {
+    font-size: 0.62rem;
+  }
+
+  .artisan-detail__quick dd {
+    font-size: 0.8rem;
+  }
+
+  .artisan-detail__cover {
+    order: -1;
+    min-height: 190px;
+  }
+
+  .artisan-detail__actions .button {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .artisan-detail__map {
@@ -5566,16 +5939,13 @@ body {
   view-transition-name: mascot;
 }
 
-::view-transition-old(root) {
-  animation: page-sink-out 280ms cubic-bezier(0.4, 0, 1, 1) both;
-}
-
-::view-transition-new(root) {
-  animation: page-rise-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
-}
-
 /* The product photo: a smooth morph of position and size, no stretching */
 ::view-transition-group(*) {
+  /* Above the pages: the browser stacks a group new to the next page (the
+     incoming page) over every group from the old one, so without this the
+     next page would cover the photo flying into it, the navbar and the
+     mascot */
+  z-index: 2;
   animation-duration: 560ms;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -5587,6 +5957,18 @@ body {
   overflow: clip;
 }
 
+/* A flying product photo shows only the picture it lands on: the card and
+   the detail page crop it differently, so a cross-fade of the two would
+   ghost into a pale, doubled photo halfway */
+::view-transition-old(*.product-photo) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(*.product-photo) {
+  animation: none;
+}
+
 /* Fixed chrome: no cross-fade flicker */
 ::view-transition-group(site-header),
 ::view-transition-group(mascot) {
@@ -5596,16 +5978,98 @@ body {
 @keyframes page-sink-out {
   to {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateY(-28px) scale(0.985);
+    transform: translateY(-20px);
   }
 }
 
 @keyframes page-rise-in {
   from {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateY(36px) scale(0.99);
+    transform: translateY(28px);
+  }
+}
+
+/* Every page change: the live sea stays still behind (the root keeps only
+   the background) and only the page content moves. Layout alternates
+   .app-shell[data-gen] per navigation, so the old and the new page are
+   separate groups: the old one fades where it was, even when scrolled, and
+   neither slides by the scroll offset. */
+.app-shell[data-gen='a'] {
+  view-transition-name: page-a;
+}
+
+.app-shell[data-gen='b'] {
+  view-transition-name: page-b;
+}
+
+::view-transition-group(root),
+::view-transition-group(page-a),
+::view-transition-group(page-b) {
+  z-index: 0;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(page-a),
+::view-transition-old(page-b),
+::view-transition-new(page-a),
+::view-transition-new(page-b) {
+  height: auto;
+  overflow: visible;
+}
+
+::view-transition-old(page-a),
+::view-transition-old(page-b) {
+  animation: page-sink-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(page-a),
+::view-transition-new(page-b) {
+  animation: page-rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+}
+
+/* Navbar navigation: a dive like entering Pengrajin. The old page drifts
+   past the camera, then the next one swims in from farther away and higher
+   up, as the 3D camera does there. Navbar.tsx sets html[data-nav='dive']
+   and --dive-y (the scroll position) for the length of the transition. */
+html[data-nav='dive']::view-transition-old(page-a),
+html[data-nav='dive']::view-transition-old(page-b) {
+  transform-origin: 50% calc(var(--dive-y, 0px) + 45vh);
+  animation: page-dive-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+html[data-nav='dive']::view-transition-new(page-a),
+html[data-nav='dive']::view-transition-new(page-b) {
+  transform-origin: 50% 35vh;
+  animation: page-dive-in 600ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+}
+
+/* Phones: a lighter dive, a short glide up with no scaling */
+@media (max-width: 720px) {
+  html[data-nav='dive']::view-transition-new(page-a),
+  html[data-nav='dive']::view-transition-new(page-b) {
+    animation: page-rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+  }
+}
+
+/* Opacity and transform only (no blur): cheap enough for older phones */
+@keyframes page-dive-out {
+  to {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes page-dive-in {
+  from {
+    opacity: 0;
+    transform: translateY(32px) scale(0.95);
   }
 }
 
@@ -6616,7 +7080,7 @@ body {
   align-items: center;
   gap: 10px;
   margin: 0 0 18px;
-  color: var(--color-sea-light);
+  color: var(--color-kelp);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -6921,6 +7385,46 @@ body {
   50% { translate: 0 -8px; }
 }
 
+/* About: the team behind SuroCraft */
+.about-team {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  margin-top: 24px;
+  padding: clamp(18px, 3vw, 26px);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(77, 255, 210, 0.14), transparent 55%),
+    rgba(8, 30, 62, 0.6);
+}
+
+.about-team__eyebrow {
+  margin: 0;
+  color: var(--color-glow);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.about-team h3 {
+  margin: 12px 0 10px;
+}
+
+.about-team__school {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.about-team__text {
+  max-width: 60ch;
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  line-height: 1.65;
+}
+
 /* Rotating featured cards: the old face and the new one share one grid
    cell while they cross-fade, so the card never changes size */
 .pick-swap {
@@ -7089,8 +7593,65 @@ body {
 
 .shop-bar__controls {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   gap: 8px;
+}
+
+/* "Favorit" toggle at the end of the filter row */
+.shop-fav-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: rgba(234, 252, 255, 0.06);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.shop-fav-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #ff8a9a;
+  stroke-width: 2;
+}
+
+.shop-fav-toggle__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(234, 252, 255, 0.12);
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+.shop-fav-toggle:hover {
+  border-color: rgba(255, 138, 154, 0.5);
+}
+
+.shop-fav-toggle[aria-pressed='true'] {
+  border-color: #ff8a9a;
+  background: rgba(255, 138, 154, 0.16);
+}
+
+.shop-fav-toggle[aria-pressed='true'] svg {
+  fill: #ff8a9a;
+}
+
+@media (max-width: 560px) {
+  .shop-fav-toggle {
+    padding: 0 9px;
+  }
+
+  .shop-fav-toggle__label {
+    display: none;
+  }
 }
 
 /* Custom dropdown */
@@ -8188,7 +8749,7 @@ body {
 
 .pd-eyebrow {
   margin: 0 0 10px;
-  color: var(--color-sea-light);
+  color: var(--color-kelp);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -8495,7 +9056,7 @@ body {
   align-items: center;
   gap: 10px;
   margin: 0 0 12px;
-  color: var(--color-sea-light);
+  color: var(--color-kelp);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -9865,5 +10426,480 @@ body {
 
   .about-name .about-title {
     font-size: clamp(2rem, 9vw, 2.5rem);
+  }
+}
+
+/* ── Store interior: the inside of a stall in the reef market ───────────── */
+.store {
+  position: fixed;
+  z-index: 300;
+  inset: 0;
+  display: grid;
+  /* minmax(0, …): long text wraps instead of widening the room */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: clamp(0px, 2.4vw, 28px);
+  background: rgba(1, 8, 20, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.store__room {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: min(1120px, 100%);
+  height: min(860px, 100%);
+  overflow: hidden;
+  border-radius: clamp(0px, 2.4vw, 28px);
+  /* warm wall with a faint plank pattern */
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 119px,
+      rgba(0, 0, 0, 0.035) 119px 120px
+    ),
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(255, 244, 214, 0.9),
+      transparent 70%
+    ),
+    var(--store-wall);
+  box-shadow:
+    0 40px 120px rgba(0, 0, 0, 0.55),
+    inset 0 0 120px rgba(60, 30, 10, 0.18);
+  color: #2a1d16;
+}
+
+/* striped, scalloped awning in the stall's own colours */
+.store__awning {
+  height: 46px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--store-primary) 0 56px,
+    #fff8ee 56px 112px
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% 30px no-repeat,
+    radial-gradient(circle at 28px 0, #000 28px, transparent 29px) 0 30px /
+      56px 16px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% 30px no-repeat,
+    radial-gradient(circle at 28px 0, #000 28px, transparent 29px) 0 30px /
+      56px 16px repeat-x;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.2));
+}
+
+.store__sign {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 2vw, 20px);
+  margin: 10px clamp(14px, 3vw, 32px) 0;
+  padding: 14px clamp(14px, 2vw, 22px);
+  border: 3px solid var(--store-accent);
+  border-radius: 18px;
+  background: var(--store-secondary);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  color: #fff8ee;
+}
+
+.store__logo {
+  width: clamp(52px, 7vw, 72px);
+  height: clamp(52px, 7vw, 72px);
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--store-accent);
+}
+
+.store__eyebrow {
+  margin: 0;
+  color: var(--store-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.store__sign h2 {
+  margin: 2px 0 4px;
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(1.4rem, 3vw, 2.1rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.store__hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: rgba(255, 248, 238, 0.8);
+  font-size: 0.88rem;
+}
+
+.store__status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #3ecf8e;
+  color: #052417;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.store__status--closed {
+  background: #ff8a7a;
+  color: #2a0a05;
+}
+
+.store__leave {
+  align-self: start;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 248, 238, 0.3);
+  border-radius: 999px;
+  background: rgba(255, 248, 238, 0.08);
+  color: #fff8ee;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.store__leave:hover {
+  background: rgba(255, 248, 238, 0.2);
+}
+
+.store__leave:focus-visible,
+.store__product:focus-visible {
+  outline: 3px solid var(--color-glow);
+  outline-offset: 3px;
+}
+
+.store__wall {
+  display: grid;
+  align-content: start;
+  gap: clamp(26px, 4vw, 40px);
+  padding: clamp(22px, 3vw, 34px) clamp(14px, 3vw, 32px) 30px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.store__empty {
+  margin: 40px auto;
+  color: #6b5243;
+  font-weight: 600;
+  text-align: center;
+}
+
+.store__items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(10px, 2vw, 26px);
+  margin: 0;
+  padding: 0 clamp(6px, 1.5vw, 18px);
+  list-style: none;
+}
+
+/* the wooden plank the products stand on */
+.store__plank {
+  height: 16px;
+  border-radius: 4px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.25), transparent 40%),
+    repeating-linear-gradient(
+      90deg,
+      #a8703f 0 40px,
+      #9a6536 40px 90px,
+      #b07a47 90px 130px
+    );
+  box-shadow:
+    0 12px 0 -4px #6e4524,
+    0 20px 22px rgba(60, 30, 10, 0.35);
+}
+
+.store__item {
+  position: relative;
+}
+
+.store__product {
+  display: grid;
+  justify-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.store__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px 12px 4px 4px;
+  background: #fff;
+  box-shadow:
+    0 10px 18px rgba(60, 30, 10, 0.28),
+    0 0 0 4px #fffaf2;
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.store__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (hover: hover) {
+  .store__product:hover .store__photo {
+    transform: translateY(-8px) rotate(-1.2deg);
+  }
+}
+
+/* price tag hanging from the shelf edge */
+.store__tag {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  width: min(100%, 180px);
+  margin-top: 26px;
+  margin-bottom: -46px;
+  padding: 8px 10px 9px;
+  border-radius: 6px;
+  background: #fffaf0;
+  box-shadow: 0 6px 12px rgba(60, 30, 10, 0.25);
+  text-align: center;
+  transform: rotate(-2deg);
+  transform-origin: top center;
+  transition: transform 300ms ease;
+}
+
+.store__item:nth-child(even) .store__tag {
+  transform: rotate(2deg);
+}
+
+@media (hover: hover) {
+  .store__product:hover .store__tag {
+    transform: rotate(0deg);
+  }
+}
+
+/* the string it hangs from */
+.store__tag::before {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 2px;
+  height: 14px;
+  background: #6e4524;
+  content: '';
+}
+
+.store__tag-name {
+  overflow: hidden;
+  color: #3a2a20;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.store__tag-price {
+  color: var(--store-primary);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.store__shelf {
+  padding-bottom: 46px;
+}
+
+.store__fav {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 250, 242, 0.92);
+  color: #5a3d2b;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+}
+
+.store__fav[aria-pressed='true'] {
+  color: #e2445c;
+}
+
+.store__counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px clamp(14px, 3vw, 32px);
+  border-top: 6px solid #6e4524;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.08), transparent),
+    var(--store-secondary);
+  color: #fff8ee;
+}
+
+.store__counter p {
+  margin: 0;
+  color: rgba(255, 248, 238, 0.78);
+  font-size: 0.88rem;
+}
+
+.store__counter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.store__short {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* phones: full screen, slim sign and counter, room for the shelves */
+  /* the room fills the screen, so there is nothing to blur behind it */
+  .store {
+    padding: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .store__room {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .store__awning {
+    height: 30px;
+    -webkit-mask-size: 100% 20px, 40px 10px;
+    mask-size: 100% 20px, 40px 10px;
+    -webkit-mask-position: top, 0 20px;
+    mask-position: top, 0 20px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--store-primary) 0 40px,
+      #fff8ee 40px 80px
+    );
+  }
+
+  .store__sign {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    margin: 6px 10px 0;
+    padding: 10px 12px;
+    border-width: 2px;
+    border-radius: 14px;
+  }
+
+  .store__logo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .store__eyebrow {
+    padding-right: 76px;
+    font-size: 0.66rem;
+    letter-spacing: 0.05em;
+  }
+
+  .store__sign h2 {
+    margin: 1px 0 3px;
+    font-size: 1.25rem;
+  }
+
+  .store__hours {
+    gap: 6px;
+    font-size: 0.74rem;
+  }
+
+  .store__leave {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+  }
+
+  .store__wall {
+    gap: 18px;
+    padding: 18px 10px 24px;
+  }
+
+  .store__items {
+    gap: 12px;
+    padding: 0 4px;
+  }
+
+  .store__tag {
+    margin-top: 20px;
+    padding: 6px 8px 7px;
+  }
+
+  .store__tag-name {
+    font-size: 0.72rem;
+  }
+
+  .store__tag-price {
+    font-size: 0.82rem;
+  }
+
+  .store__counter {
+    gap: 8px;
+    padding: 10px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    border-top-width: 4px;
+  }
+
+  .store__counter p,
+  .store__long {
+    display: none;
+  }
+
+  .store__short {
+    display: inline;
+  }
+
+  .store__counter-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .store__counter-actions .button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 42px;
+    padding-inline: 8px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+}
+
+/* short screens (phone held sideways): drop the awning, tighten the sign */
+@media (max-height: 520px) {
+  .store__awning {
+    display: none;
+  }
+
+  .store__sign {
+    margin-top: 8px;
+  }
+
+  .store__eyebrow {
+    display: none;
   }
 }

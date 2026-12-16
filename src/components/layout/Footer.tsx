@@ -26,6 +26,7 @@ export function Footer() {
             <p className="footer__label">Jelajahi</p>
             <Link viewTransition to="/kerajinan">Kerajinan</Link>
             <Link viewTransition to="/pengrajin">Pengrajin</Link>
+            <Link viewTransition to="/kerajinan?favorit=1">Favorit saya</Link>
             <Link viewTransition to="/tentang">Tentang SuroCraft</Link>
           </div>
 
@@ -38,8 +39,21 @@ export function Footer() {
           </div>
         </div>
         <div className="footer__bottom">
-          <p>© 2027 SuroCraft Surabaya. Ruang untuk karya lokal.</p>
-          <p>Dibuat untuk mendukung pekerjaan layak dan pertumbuhan ekonomi.</p>
+          <div>
+            <p>© 2027 SuroCraft Surabaya. Ruang untuk karya lokal.</p>
+            <p>Dibuat untuk mendukung pekerjaan layak dan pertumbuhan ekonomi.</p>
+          </div>
+          <p className="footer__credit">
+            <span>Dibuat oleh tim</span>
+            <span className="keycaps" aria-label="Ctrl + Go">
+              <kbd>Ctrl</kbd>
+              <span aria-hidden="true">+</span>
+              <kbd>Go</kbd>
+            </span>
+            <span className="footer__credit-school">
+              Universitas Katolik Widya Mandala Surabaya
+            </span>
+          </p>
         </div>
       </Container>
     </footer>

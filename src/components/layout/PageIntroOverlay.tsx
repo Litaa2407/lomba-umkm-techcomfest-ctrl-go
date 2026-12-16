@@ -87,7 +87,7 @@ type PageIntroOverlayProps = {
 export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
   const [isVisible, setIsVisible] = useState(true)
-  // Set a frame before the exit, so the curtain slides as one plain layer
+  // Set as the exit starts: the fading intro stops catching clicks
   const [isLeaving, setIsLeaving] = useState(false)
   const fillRef = useRef<HTMLDivElement>(null)
   const labelRef = useRef<HTMLSpanElement>(null)
@@ -95,9 +95,9 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
     setIsLeaving(true)
     requestAnimationFrame(() => {
       setIsVisible(false)
-      // Let the curtain start moving on a quiet frame before the page
-      // underneath begins its own entrance
-      window.setTimeout(() => onFinish?.(), 160)
+      // The page starts its entrance while the intro fades, so the two read
+      // as one dive instead of a curtain and then an empty page
+      onFinish?.()
     })
   }, [onFinish])
 
@@ -126,7 +126,7 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
           exit={
             prefersReducedMotion
               ? { opacity: 0, transition: { duration: 0.2 } }
-              : { y: '-118%', transition: { duration: 0.55, ease: [0.7, 0, 0.2, 1] } }
+              : { opacity: 0, scale: 1.06, transition: { duration: 0.75, ease: [0.4, 0, 0.2, 1] } }
           }
           initial={{ opacity: 1 }}
           ref={fillRef}
@@ -153,12 +153,12 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
             ))}
           </div>
 
-          <IntroSea paused={isLeaving} />
+          <IntroSea paused={false} />
 
           <motion.div
             className="page-intro__content"
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -40, scale: 1.04 }}
-            transition={{ duration: 0.45, ease }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 1.12 }}
+            transition={{ duration: 0.4, ease }}
           >
             <motion.div
               animate={{ y: 0, opacity: 1, scale: 1 }}

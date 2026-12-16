@@ -7,7 +7,9 @@ import {
   useParams,
   useViewTransitionState,
 } from 'react-router-dom'
+import { FavoriteButton } from '../components/catalog/FavoriteButton'
 import { ProductCard } from '../components/catalog/ProductCard'
+import { viewedProducts } from '../components/catalog/savedProducts'
 import {
   artisanLogoTransitionName,
   isMakerJump,
@@ -125,7 +127,10 @@ export function ProductDetailPage() {
 
   // So the matching card can morph the photo back on the way out
   useEffect(() => {
-    if (product) rememberViewedProduct(product.id)
+    if (product) {
+      rememberViewedProduct(product.id)
+      viewedProducts.push(product.id)
+    }
     rememberClickedProduct(null)
   }, [product])
 
@@ -226,11 +231,15 @@ export function ProductDetailPage() {
                 <img
                   alt={activeImage.alt}
                   className="pd-photo__image"
+                  // Decoded before the first paint: the photo flying in from
+                  // its card lands on a real picture, not an empty frame
+                  decoding="sync"
                   src={activeImage.src}
                   style={{
                     viewTransitionName: morphsLogo
                       ? undefined
                       : productPhotoTransitionName(product.id),
+                    viewTransitionClass: 'product-photo',
                   }}
                 />
               </div>
@@ -300,7 +309,7 @@ export function ProductDetailPage() {
                 <dd>{product.materials}</dd>
               </div>
               <div>
-                <dt>Jam buka workshop</dt>
+                <dt>Jam buka toko</dt>
                 <dd>{artisan.operatingHours}</dd>
               </div>
             </dl>
@@ -314,6 +323,12 @@ export function ProductDetailPage() {
               >
                 {primaryAction.label} <span aria-hidden="true">↗</span>
               </a>
+              <FavoriteButton
+                className="pd-icon-button"
+                productId={product.id}
+                productName={product.name}
+                variant="label"
+              />
               <ShareButton product={product} />
             </div>
 
@@ -353,7 +368,7 @@ export function ProductDetailPage() {
         <section className="pd-section" aria-labelledby="pd-place-title">
           <Reveal className="pd-place">
             <div className="pd-place__info">
-              <p className="pd-eyebrow">Lokasi workshop</p>
+              <p className="pd-eyebrow">Lokasi toko</p>
               <h2 id="pd-place-title">Mampir ke {artisan.name}.</h2>
               <address>{artisan.address}</address>
               <p className="pd-place__hours">

@@ -6,6 +6,8 @@ import {
 import { formatRupiah, type CraftProduct } from '../../data/products'
 import { Badge } from '../ui/Badge'
 import { Card } from '../ui/Card'
+import { FavoriteButton } from './FavoriteButton'
+import { useIdList, viewedProducts } from './savedProducts'
 import {
   isClickedProduct,
   isLastViewedProduct,
@@ -32,6 +34,8 @@ export function ProductCard({ product }: ProductCardProps) {
   // page reached through the "Dibuat oleh" link, where the logo morphs.
   const cameThroughMaker =
     pathname.startsWith('/pengrajin/') && isMakerJump(product.artisan.id)
+  const viewed = useIdList(viewedProducts)
+  const wasViewed = viewed.includes(product.id)
   const takesPartInTransition =
     (isOpening && isClickedProduct(product.id)) ||
     (isArrivingHere && isLastViewedProduct(product.id) && !cameThroughMaker)
@@ -51,18 +55,25 @@ export function ProductCard({ product }: ProductCardProps) {
           <img
             alt={image.alt}
             className="product-card__image"
-            decoding="async"
-            loading="lazy"
+            // The card a photo flies back to must be ready at the first paint
+            decoding={takesPartInTransition ? 'sync' : 'async'}
+            loading={takesPartInTransition ? 'eager' : 'lazy'}
             src={image.src}
             style={{
               viewTransitionName: takesPartInTransition
                 ? productPhotoTransitionName(product.id)
                 : undefined,
+              viewTransitionClass: 'product-photo',
             }}
           />
           <Badge className="product-card__category" variant="neutral">
             {product.category}
           </Badge>
+          {wasViewed && (
+            <span className="product-card__viewed">
+              <span aria-hidden="true">👁</span> Baru dilihat
+            </span>
+          )}
         </div>
         <div className="product-card__body">
           <div className="product-card__heading">
@@ -93,6 +104,11 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         </div>
       </Link>
+      <FavoriteButton
+        className="product-card__favorite"
+        productId={product.id}
+        productName={product.name}
+      />
     </Card>
   )
 }

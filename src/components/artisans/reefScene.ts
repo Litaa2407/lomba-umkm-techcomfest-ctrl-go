@@ -80,6 +80,8 @@ export type ReefController = {
   focus: (index: number) => void
   setVisible: (visibleIds: Set<string> | null) => void
   setViewMode: (mode: ReefViewMode) => void
+  // Stop drawing while something covers the whole scene (a store is open)
+  setPaused: (paused: boolean) => void
   dispose: () => void
 }
 
@@ -1823,6 +1825,7 @@ export function createReefScene(
   resize()
 
   let inView = true
+  let paused = false
   const intersectionObserver = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting
     if (inView) start()
@@ -1843,7 +1846,7 @@ export function createReefScene(
   let readyFired = false
 
   const render = (now: number) => {
-    if (!inView || document.hidden) {
+    if (!inView || document.hidden || paused) {
       running = false
       return
     }
@@ -2065,6 +2068,10 @@ export function createReefScene(
     },
     setViewMode(mode) {
       applyViewMode(mode)
+    },
+    setPaused(next) {
+      paused = next
+      if (!paused) start()
     },
     dispose() {
       disposed = true

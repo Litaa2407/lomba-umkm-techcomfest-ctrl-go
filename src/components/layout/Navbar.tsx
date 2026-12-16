@@ -10,6 +10,20 @@ const navigation = [
   { label: 'Tentang', to: '/tentang' },
 ]
 
+// Marks a navbar navigation so index.css plays the Pengrajin-like dive
+// instead of the default page transition. Layout clears it once the new page
+// has swum in; the long fallback covers a click that never navigates.
+let diveTimer = 0
+function startDive() {
+  const root = document.documentElement
+  root.dataset.nav = 'dive'
+  root.style.setProperty('--dive-y', `${window.scrollY}px`)
+  window.clearTimeout(diveTimer)
+  diveTimer = window.setTimeout(() => {
+    delete root.dataset.nav
+  }, 10000)
+}
+
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -38,7 +52,7 @@ export function Navbar() {
         .join(' ')}
     >
       <nav className="navbar container" aria-label="Navigasi utama">
-        <Link viewTransition className="brand" to="/" aria-label="SuroCraft, beranda">
+        <Link viewTransition className="brand" to="/" aria-label="SuroCraft, beranda" onClick={startDive}>
           <img className="brand__logo" src={suroCraftLogo} alt="" />
         </Link>
 
@@ -68,7 +82,10 @@ export function Navbar() {
                 }
                 end={item.to === '/'}
                 key={item.to}
-                onClick={() => setMenuOpen(false)}
+                onClick={() => {
+                  setMenuOpen(false)
+                  startDive()
+                }}
                 to={item.to}
               >
                 {item.label}

@@ -21,6 +21,8 @@ import type {
   ReefQuality,
   ReefViewMode,
 } from './reefScene'
+import { Tone } from '../ui/Tone'
+import { StoreInterior } from './StoreInterior'
 
 const categoryTint: Record<CraftCategory, string> = {
   Batik: '#f2967a',
@@ -92,6 +94,7 @@ export function ArtisanExplorer() {
         : window.sessionStorage.getItem(explorerReturnKey)
     if (savedId) window.sessionStorage.removeItem(explorerReturnKey)
     const requestedId =
+      new URLSearchParams(location.search).get('toko') ??
       savedId ??
       (typeof locationState?.focusedArtisanId === 'string'
         ? locationState.focusedArtisanId
@@ -120,16 +123,33 @@ export function ArtisanExplorer() {
         .map(({ index }) => index),
     [filter],
   )
+  // The open store lives in the URL (?toko=id): Back leaves the store, and
+  // returning from a product page walks straight back into it.
+  const openStoreId = new URLSearchParams(location.search).get('toko')
+  const openStore = artisans.find((entry) => entry.id === openStoreId) ?? null
+  const openedHere = useRef(false)
   const openArtisan = useCallback(
     (id: string) => {
       window.sessionStorage.setItem(explorerReturnKey, id)
-      navigate(`/pengrajin/${id}`, {
-        state: { focusedArtisanId: id },
-        viewTransition: true,
-      })
+      const index = artisans.findIndex((entry) => entry.id === id)
+      if (index >= 0) setFocusedIndex(index)
+      openedHere.current = true
+      navigate(
+        { search: `?toko=${encodeURIComponent(id)}` },
+        { preventScrollReset: true, state: { focusedArtisanId: id } },
+      )
     },
     [navigate],
   )
+  // Opened from here: step back out. Arrived by link: replace the entry.
+  const leaveStore = useCallback(() => {
+    if (openedHere.current) {
+      openedHere.current = false
+      navigate(-1)
+    } else {
+      navigate({ search: '' }, { replace: true, preventScrollReset: true })
+    }
+  }, [navigate])
 
   useEffect(() => {
     viewModeRef.current = viewMode
@@ -199,6 +219,12 @@ export function ArtisanExplorer() {
   useEffect(() => {
     controllerRef.current?.setViewMode(viewMode)
   }, [viewMode, ready])
+
+  // The open store covers the whole market: stop drawing it meanwhile
+  const storeOpen = openStore !== null
+  useEffect(() => {
+    controllerRef.current?.setPaused(storeOpen)
+  }, [storeOpen, ready])
 
   const go = (direction: 1 | -1) => {
     const position = visibleIndexes.indexOf(focusedIndex)
@@ -280,7 +306,9 @@ export function ArtisanExplorer() {
         data-mascot-topic="artisanList"
       >
         <p className="section-heading__eyebrow">Pasar bawah laut</p>
-        <h1>Selami pasar pengrajin Surabaya.</h1>
+        <h1>
+          Selami pasar <Tone color="sea">pengrajin Surabaya.</Tone>
+        </h1>
         <div
           className="reef__filters"
           role="group"
@@ -348,18 +376,14 @@ export function ArtisanExplorer() {
               : 'Geser untuk berkeliling. Ketuk toko lain untuk memilih, lalu ketuk toko terpilih untuk masuk.'
             : 'Pilih toko di bawah'}
         </p>
-        <Link
+        <button
           aria-label={`Masuk ke toko ${artisan.name}`}
           className="button button--primary button--md reef__quick-action"
-          onClick={() =>
-            window.sessionStorage.setItem(explorerReturnKey, artisan.id)
-          }
-          state={{ focusedArtisanId: artisan.id }}
-          to={`/pengrajin/${artisan.id}`}
-          viewTransition
+          onClick={() => openArtisan(artisan.id)}
+          type="button"
         >
           Masuk toko <span aria-hidden="true">↗</span>
-        </Link>
+        </button>
         <div className="reef__dock-row">
           <button
             aria-label="Toko sebelumnya"
@@ -465,17 +489,13 @@ export function ArtisanExplorer() {
             {artisan.isClosedPermanently ? (
               <span className="reef__card-closed">Tutup permanen</span>
             ) : (
-              <Link
+              <button
                 className="button button--primary button--md"
-                onClick={() =>
-                  window.sessionStorage.setItem(explorerReturnKey, artisan.id)
-                }
-                state={{ focusedArtisanId: artisan.id }}
-                to={`/pengrajin/${artisan.id}`}
-                viewTransition
+                onClick={() => openArtisan(artisan.id)}
+                type="button"
               >
                 Masuk toko <span aria-hidden="true">↗</span>
-              </Link>
+              </button>
             )}
             <a
               className="button button--ghost button--md"
@@ -492,6 +512,19 @@ export function ArtisanExplorer() {
             </p>
           )}
         </motion.article>
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {openStore && (
+          <StoreInterior
+            artisan={openStore}
+            key={openStore.id}
+            onLeave={leaveStore}
+            products={productsByArtisan.get(openStore.id) ?? []}
+            theme={shopThemes[openStore.id]}
+            tint={categoryTint[openStore.specialty]}
+          />
+        )}
       </AnimatePresence>
     </section>
   )

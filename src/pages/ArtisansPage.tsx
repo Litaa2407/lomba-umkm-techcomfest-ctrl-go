@@ -16,6 +16,8 @@ export function ArtisansPage() {
           <SectionHeading
             eyebrow="Daftar lengkap"
             title="Semua pengrajin"
+            accent="pengrajin"
+            accentColor="sea"
             description="Lebih suka membaca daftar? Semua toko ada di sini."
           />
           <p className="artisans-page__note">

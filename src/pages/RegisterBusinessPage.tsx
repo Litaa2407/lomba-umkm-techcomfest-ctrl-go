@@ -178,6 +178,7 @@ export function RegisterBusinessPage() {
               eyebrow="Bergabung bersama SuroCraft"
               level={1}
               title="Bawa karya tanganmu lebih jauh."
+              accent="lebih jauh."
               description="Kenalkan kerajinan dan ceritamu kepada lebih banyak orang di Surabaya."
             />
             <div className="registration-benefits">

@@ -96,6 +96,24 @@ export function Layout() {
     lenis.scrollTo(window.scrollY, { immediate: true, force: true })
   }, [location.key])
 
+  // A navbar dive (Navbar.tsx) ends once the new page has swum in: the
+  // transition starts as this page commits and lasts 0.7s (index.css)
+  useEffect(() => {
+    const root = document.documentElement
+    if (root.dataset.nav !== 'dive') return
+    const timer = window.setTimeout(() => {
+      delete root.dataset.nav
+    }, 900)
+    return () => window.clearTimeout(timer)
+  }, [location.key])
+
+  // Flips on every navigation: the page transition (index.css) names the old
+  // and the new page differently so each animates on its own
+  const [generation, setGeneration] = useState({ key: location.key, odd: false })
+  if (generation.key !== location.key) {
+    setGeneration({ key: location.key, odd: !generation.odd })
+  }
+
   return (
     <>
       <DeepSeaBackground
@@ -103,7 +121,7 @@ export function Layout() {
         paused={!introDone}
       />
       <IntroDoneContext.Provider value={introDone}>
-      <div className="app-shell">
+      <div className="app-shell" data-gen={generation.odd ? 'b' : 'a'}>
         <PageIntroOverlay onFinish={finishIntro} />
         <a className="skip-link" href="#konten-utama">
           Lewati ke konten utama

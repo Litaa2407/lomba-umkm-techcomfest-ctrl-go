@@ -20,6 +20,7 @@ import {
 } from '../components/catalog/catalogSearch'
 import { ProductCard } from '../components/catalog/ProductCard'
 import { useRotatingPicks } from '../components/catalog/useRotatingPicks'
+import { favoriteProducts, useIdList } from '../components/catalog/savedProducts'
 import { useMascotGuideActions } from '../components/mascot/MascotGuideContext'
 import { scrollToY } from '../components/layout/smoothScroll'
 import { Container } from '../components/ui/Container'
@@ -32,6 +33,7 @@ import {
   type CraftCategory,
   type CraftProduct,
 } from '../data/products'
+import { Tone } from '../components/ui/Tone'
 
 const categoryLook: Record<CraftCategory, { image: string; tint: string }> = {
   Batik: { image: batikImage, tint: '#f2967a' },
@@ -246,6 +248,10 @@ export function CatalogPage() {
   const activeRange = priceRanges.find((range) => range.id === priceRangeId)
   const normalizedSearch = lowercase(searchTerm.trim())
 
+  // Hearts saved in this browser; ?favorit=1 shows only those
+  const favorites = useIdList(favoriteProducts)
+  const onlyFavorites = searchParams.get('favorit') === '1'
+
   const baseProducts = products.filter((product) => {
       const matchesCategory =
         categoryFilter === 'semua' ||
@@ -256,7 +262,15 @@ export function CatalogPage() {
       const matchesPrice =
         product.price >= minimumPrice && product.price < maximumPrice
 
-      return matchesCategory && matchesNeighborhood && matchesPrice
+      const matchesFavorites =
+        !onlyFavorites || favorites.includes(product.id)
+
+      return (
+        matchesCategory &&
+        matchesNeighborhood &&
+        matchesPrice &&
+        matchesFavorites
+      )
     })
 
   // Search word by word; if nothing matches, try again with typos fixed.
@@ -341,11 +355,15 @@ export function CatalogPage() {
     // Wait until the visitor stops typing
     const timeoutId = window.setTimeout(
       () =>
-        say('Belum ketemu nih. Coba kata lain atau longgarkan filternya ya.'),
+        say(
+          onlyFavorites
+            ? 'Favoritmu masih kosong. Tekan ikon hati di kartu karya ya!'
+            : 'Belum ketemu nih. Coba kata lain atau longgarkan filternya ya.',
+        ),
       1000,
     )
     return () => window.clearTimeout(timeoutId)
-  }, [isEmpty, normalizedSearch, say])
+  }, [isEmpty, normalizedSearch, onlyFavorites, say])
 
   // Remember what changed last, to pick the animation: a new page slides in
   // from the side it was asked for (also on Back/Forward), a new filter
@@ -451,6 +469,11 @@ export function CatalogPage() {
       key: 'kecamatan',
       label: `Kec. ${activeNeighborhood}`,
       clear: () => updateParams({ kecamatan: '' }),
+    },
+    onlyFavorites && {
+      key: 'favorit',
+      label: '♥ Favorit',
+      clear: () => updateParams({ favorit: '' }),
     },
     priceRangeId !== 'semua' && {
       key: 'harga',
@@ -625,6 +648,19 @@ export function CatalogPage() {
               onChange={(value) => updateParams({ urut: value })}
               align="end"
             />
+            <button
+              type="button"
+              className="shop-fav-toggle"
+              aria-pressed={onlyFavorites}
+              aria-label={`Tampilkan favorit saja (${favorites.length})`}
+              onClick={() => updateParams({ favorit: onlyFavorites ? '' : '1' })}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 20.5s-7.5-4.6-9.2-9.4C1.7 8 3.6 4.5 7.1 4.5c2 0 3.5 1.1 4.9 2.9 1.4-1.8 2.9-2.9 4.9-2.9 3.5 0 5.4 3.5 4.3 6.6-1.7 4.8-9.2 9.4-9.2 9.4Z" />
+              </svg>
+              <span className="shop-fav-toggle__label">Favorit</span>
+              <span className="shop-fav-toggle__count">{favorites.length}</span>
+            </button>
           </div>
 
           {activeFilters.length > 0 && (
@@ -729,11 +765,23 @@ export function CatalogPage() {
                 <span />
                 <span />
               </div>
-              <h2>Belum ada karya yang cocok.</h2>
-              <p>
-                Coba kata lain atau longgarkan filternya. Siapa tahu karya yang
-                kamu cari sedang bersembunyi di kategori lain.
-              </p>
+              {onlyFavorites && favorites.length === 0 ? (
+                <>
+                  <h2>Belum ada karya favorit.</h2>
+                  <p>
+                    Tekan ikon hati di kartu karya untuk menyimpannya di sini.
+                    Favorit tersimpan di browser ini saja.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2>Belum ada karya yang cocok.</h2>
+                  <p>
+                    Coba kata lain atau longgarkan filternya. Siapa tahu karya
+                    yang kamu cari sedang bersembunyi di kategori lain.
+                  </p>
+                </>
+              )}
               <div className="shop-empty__cats">
                 {craftCategories.map((category) => (
                   <button
@@ -830,7 +878,9 @@ export function CatalogPage() {
         <Reveal className="shop-cta" data-mascot-topic="catalogCta">
           <div>
             <p className="shop-cta__eyebrow">Di balik setiap karya</p>
-            <h2>Ada tangan dan cerita yang membuatnya.</h2>
+            <h2>
+              Ada <Tone>tangan dan cerita</Tone> yang membuatnya.
+            </h2>
             <p>
               Masuk ke pasar pengrajin untuk melihat toko, lokasi, dan cara
               mereka berkarya.

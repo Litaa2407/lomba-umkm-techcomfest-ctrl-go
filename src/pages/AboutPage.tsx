@@ -5,6 +5,7 @@ import mascot from '../assets/maskot-surocraft.webp'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
 import { artisans, craftCategories, products } from '../data/products'
+import { Tone } from '../components/ui/Tone'
 
 const neighborhoods = new Set(artisans.map((artisan) => artisan.neighborhood))
 
@@ -285,7 +286,7 @@ export function AboutPage() {
           >
             <ChapterTag depth={18}>Kenapa SuroCraft ada</ChapterTag>
             <h2 className="about-title">
-              Karyanya bagus, tapi sering tidak terlihat.
+              Karyanya bagus, tapi sering <Tone>tidak terlihat.</Tone>
             </h2>
           </Reveal>
           <div className="about-problems">
@@ -313,7 +314,9 @@ export function AboutPage() {
             data-mascot-topic="aboutSteps"
           >
             <ChapterTag depth={30}>Cara kerja</ChapterTag>
-            <h2 className="about-title">Tiga langkah, langsung ke pembuatnya.</h2>
+            <h2 className="about-title">
+              Tiga langkah, <Tone color="sea">langsung ke pembuatnya.</Tone>
+            </h2>
           </Reveal>
           <ol className="about-steps">
             {steps.map((step, index) => (
@@ -341,7 +344,7 @@ export function AboutPage() {
             <Reveal className="about-diff__intro" data-mascot-topic="aboutDiff">
               <ChapterTag depth={44}>Yang membuat beda</ChapterTag>
               <h2 className="about-title">
-                Bukan marketplace. Sebuah peta karya tangan.
+                Bukan marketplace. Sebuah <Tone color="gold">peta karya tangan.</Tone>
               </h2>
               <p className="about-text">
                 Marketplace bagus untuk berbelanja cepat. SuroCraft dibuat untuk
@@ -381,7 +384,7 @@ export function AboutPage() {
             <div>
               <ChapterTag depth={60}>Dampak yang dituju</ChapterTag>
               <h2 className="about-title">
-                Pekerjaan layak dan pertumbuhan ekonomi lokal.
+                Pekerjaan layak dan <Tone color="sea">pertumbuhan ekonomi lokal.</Tone>
               </h2>
               <p className="about-text">
                 SuroCraft sejalan dengan Tujuan Pembangunan Berkelanjutan nomor
@@ -398,7 +401,9 @@ export function AboutPage() {
         <Container>
           <Reveal className="about-section__head" data-mascot-topic="aboutFuture">
             <ChapterTag depth={78}>Arah ke depan</ChapterTag>
-            <h2 className="about-title">Masih menyelam lebih dalam.</h2>
+            <h2 className="about-title">
+              Masih menyelam <Tone color="sea">lebih dalam.</Tone>
+            </h2>
             <p className="about-text">
               Bagian yang belum selesai kami tandai sebagai rencana.
             </p>
@@ -435,7 +440,9 @@ export function AboutPage() {
             data-mascot-topic="aboutClosing"
           >
             <ChapterTag depth={100}>Sampai di dasar laut</ChapterTag>
-            <h2 className="about-title">Mau ikut menyelam?</h2>
+            <h2 className="about-title">
+              Mau ikut <Tone>menyelam?</Tone>
+            </h2>
           </Reveal>
           <div className="about-cta__grid">
             <Reveal className="about-card about-cta__card">
@@ -464,6 +471,25 @@ export function AboutPage() {
               </Link>
             </Reveal>
           </div>
+
+          <Reveal className="about-team" delay={0.15}>
+            <div>
+              <p className="about-team__eyebrow">Tim di balik SuroCraft</p>
+              <h3 className="keycaps keycaps--large" aria-label="Ctrl + Go">
+                <kbd>Ctrl</kbd>
+                <span aria-hidden="true">+</span>
+                <kbd>Go</kbd>
+              </h3>
+              <p className="about-team__school">
+                Universitas Katolik Widya Mandala Surabaya
+              </p>
+              <p className="about-team__text">
+                SuroCraft kami buat untuk Techcomfest, dengan satu harapan:
+                karya tangan pengrajin Surabaya lebih mudah ditemukan, dikenal,
+                dan didukung.
+              </p>
+            </div>
+          </Reveal>
         </Container>
       </section>
     </div>

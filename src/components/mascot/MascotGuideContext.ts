@@ -41,7 +41,7 @@ export const mascotTopics = {
   ],
   artisanDetail: [
     'Kenali pengrajin ini sebelum memilih karya yang tersedia.',
-    'Cek jam bukanya dulu kalau mau mampir ke workshop.',
+    'Cek jam bukanya dulu kalau mau mampir ke tokonya.',
     'Di sini juga ada petunjuk arah ke lokasinya.',
   ],
   artisanProducts: [

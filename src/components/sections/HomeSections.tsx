@@ -30,6 +30,7 @@ import { Container } from '../ui/Container'
 import { Reveal } from '../ui/Reveal'
 import { useIntroDone } from '../layout/introState'
 import { TypewriterHeadline } from './TypewriterHeadline'
+import { Tone } from '../ui/Tone'
 
 const heroEase = [0.2, 0.8, 0.2, 1] as const
 
@@ -67,7 +68,7 @@ function HeroStack({ introDone }: { introDone: boolean }) {
             type: 'spring',
             stiffness: 90,
             damping: 16,
-            delay: prefersReducedMotion ? 0 : 0.5 + index * 0.15,
+            delay: prefersReducedMotion ? 0 : 0.3 + index * 0.15,
           }}
         >
           <Link to={`/kerajinan/${product.id}`} viewTransition>
@@ -303,7 +304,9 @@ export function CategoriesSection() {
         <Reveal className="hm-head hm-head--row">
           <div>
             <p className="hm-eyebrow">Lima jenis kerajinan</p>
-            <h2 className="hm-title">Mau menyelam ke mana dulu?</h2>
+            <h2 className="hm-title">
+              Mau <Tone color="sea">menyelam</Tone> ke mana dulu?
+            </h2>
           </div>
           <Link className="hm-link" to="/kerajinan" viewTransition>
             Semua karya <span aria-hidden="true">→</span>
@@ -360,7 +363,9 @@ export function FeaturedSection() {
         <Reveal className="hm-head hm-head--row">
           <div>
             <p className="hm-eyebrow">Etalase karya</p>
-            <h2 className="hm-title">Satu karya dari tiap jenis kerajinan.</h2>
+            <h2 className="hm-title">
+              Satu karya dari <Tone>tiap jenis kerajinan.</Tone>
+            </h2>
           </div>
           <Link className="hm-link" to="/kerajinan" viewTransition>
             Semua {products.length} karya <span aria-hidden="true">→</span>
@@ -464,7 +469,7 @@ const whySteps = [
   },
   {
     title: 'Hubungi langsung',
-    text: 'Datangi workshop atau sapa pengrajinnya, tanpa perantara.',
+    text: 'Datangi tokonya atau sapa pengrajinnya, tanpa perantara.',
   },
 ]
 
@@ -475,7 +480,9 @@ export function WhySection() {
         <div className="hm-why">
           <Reveal className="hm-why__intro">
             <p className="hm-eyebrow">Kenapa SuroCraft</p>
-            <h2 className="hm-title">Karyanya bagus. Sayang kalau tidak terlihat.</h2>
+            <h2 className="hm-title">
+              Karyanya bagus. <Tone color="gold">Sayang kalau tidak terlihat.</Tone>
+            </h2>
             <p className="hm-lead">
               Banyak pengrajin Surabaya berkarya dari rumah dan gang kampung.
               SuroCraft mengumpulkan karya, cerita, dan lokasi mereka di satu
@@ -532,7 +539,9 @@ export function ClosingCtaSection() {
         <div className="hm-cta">
           <Reveal className="hm-cta__card">
             <p className="hm-eyebrow">Untuk pembeli</p>
-            <h2>Cari hadiah yang punya cerita?</h2>
+            <h2>
+              Cari hadiah yang <Tone color="sea">punya cerita?</Tone>
+            </h2>
             <Link
               className="button button--primary button--lg"
               to="/kerajinan"
@@ -543,7 +552,9 @@ export function ClosingCtaSection() {
           </Reveal>
           <Reveal className="hm-cta__card hm-cta__card--coral" delay={0.08}>
             <p className="hm-eyebrow">Untuk pengrajin</p>
-            <h2>Punya usaha kerajinan di Surabaya?</h2>
+            <h2>
+              Punya usaha kerajinan <Tone color="gold">di Surabaya?</Tone>
+            </h2>
             <Link
               className="button button--accent button--lg"
               to="/daftar"

@@ -17,12 +17,34 @@ import {
   craftProcesses,
 } from '../data/artisanStories'
 import { artisans, formatRupiah, products } from '../data/products'
+import { Tone } from '../components/ui/Tone'
 
 function artisanMapEmbedUrl(gmapsUrl: string) {
   const query = new URL(gmapsUrl).searchParams.get('query')
   return query
     ? `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=16&ie=UTF8&iwloc=&output=embed&hl=id`
     : ''
+}
+
+// "Senin–Sabtu 09.00–17.00, Minggu tutup." → one row per stretch of days.
+// A comma only ends a row once that row has its hours ("Senin, Rabu–Minggu
+// 11.00–18.00" stays together).
+function hourRows(text: string) {
+  const rows: { days: string; hours: string }[] = []
+  let pending = ''
+  for (const part of text.replace(/\.$/, '').split(/,\s*/)) {
+    pending = pending ? `${pending}, ${part}` : part
+    if (!/\d|tutup/i.test(part)) continue
+    const match = pending.match(/^(.*?)\s+(\d{2}\.\d{2}–\d{2}\.\d{2}|tutup)$/i)
+    rows.push(
+      match
+        ? { days: match[1], hours: match[2] }
+        : { days: pending, hours: '' },
+    )
+    pending = ''
+  }
+  if (pending) rows.push({ days: pending, hours: '' })
+  return rows
 }
 
 export function ArtisanDetailPage() {
@@ -121,36 +143,97 @@ export function ArtisanDetailPage() {
           className="artisan-detail__hero"
           data-mascot-topic="artisanDetail"
         >
-          <img
-            alt={`Logo ${artisan.name}`}
-            className="artisan-detail__logo"
-            src={artisan.logo}
-            style={{
-              viewTransitionName: morphsLogo
-                ? artisanLogoTransitionName(artisan.id)
-                : undefined,
-            }}
-          />
-          <div>
-            <Badge variant="neutral">{artisan.specialty}</Badge>
-            <h1>{artisan.name}</h1>
-            <p>
-              {artisan.area}, Kecamatan {artisan.neighborhood}, Surabaya
-            </p>
-            <a
-              className="button button--primary button--md artisan-detail__products-link"
-              href="#artisan-products"
-              onClick={() =>
-                document
-                  .getElementById('artisan-products')
-                  ?.scrollIntoView({ behavior: 'auto' })
-              }
-            >
-              Lihat produk ({artisanProducts.length})
-            </a>
+          <div className="artisan-detail__intro">
+            <div className="artisan-detail__identity">
+              <img
+                alt={`Logo ${artisan.name}`}
+                className="artisan-detail__logo"
+                src={artisan.logo}
+                style={{
+                  viewTransitionName: morphsLogo
+                    ? artisanLogoTransitionName(artisan.id)
+                    : undefined,
+                }}
+              />
+              <div>
+                <Badge variant="neutral">{artisan.specialty}</Badge>
+                {artisan.isClosedPermanently && (
+                  <Badge variant="accent">Tutup permanen</Badge>
+                )}
+                <h1>{artisan.name}</h1>
+                <p>
+                  {artisan.area}, Kec. {artisan.neighborhood}, Surabaya
+                </p>
+              </div>
+            </div>
+
+            <dl className="artisan-detail__quick">
+              <div>
+                <dt>Karya</dt>
+                <dd>{artisanProducts.length} di katalog</dd>
+              </div>
+              {priceRange && (
+                <div>
+                  <dt>Kisaran harga</dt>
+                  <dd>{priceRange}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Kecamatan</dt>
+                <dd>{artisan.neighborhood}</dd>
+              </div>
+            </dl>
+
+            <div className="artisan-detail__actions">
+              <a
+                className="button button--primary button--md"
+                href="#artisan-products"
+                onClick={() =>
+                  document
+                    .getElementById('artisan-products')
+                    ?.scrollIntoView({ behavior: 'auto' })
+                }
+              >
+                Lihat produk ({artisanProducts.length})
+              </a>
+              {artisan.gmaps_url && (
+                <a
+                  className="button button--glass button--md"
+                  href={artisan.gmaps_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Petunjuk arah <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
           </div>
-          {artisan.isClosedPermanently && (
-            <Badge variant="accent">Tutup permanen</Badge>
+
+          {/* Their own works as the cover: one big, two small */}
+          {artisanProducts.length > 0 && (
+            <div
+              className="artisan-detail__cover"
+              data-count={Math.min(artisanProducts.length, 3)}
+            >
+              {artisanProducts.slice(0, 3).map((product) => (
+                <Link
+                  key={product.id}
+                  to={`/kerajinan/${product.id}`}
+                  viewTransition
+                  className="artisan-detail__cover-item"
+                  aria-label={`Lihat ${product.name}`}
+                >
+                  <img
+                    alt={product.images[0].alt}
+                    decoding="async"
+                    src={product.images[0].src}
+                  />
+                  <span className="artisan-detail__cover-name">
+                    {product.name}
+                  </span>
+                </Link>
+              ))}
+            </div>
           )}
         </div>
 
@@ -164,6 +247,7 @@ export function ArtisanDetailPage() {
             eyebrow="Karya dari pengrajin ini"
             level={2}
             title={`Produk ${artisan.name}`}
+            accent={artisan.name}
           />
           {artisanProducts.length > 0 ? (
             <div className="catalog-grid">
@@ -184,6 +268,7 @@ export function ArtisanDetailPage() {
                 className="button button--primary button--md"
                 state={{ focusedArtisanId: artisan.id }}
                 to="/pengrajin"
+                viewTransition
               >
                 Kembali ke daftar pengrajin
               </Link>
@@ -198,35 +283,63 @@ export function ArtisanDetailPage() {
             ' Cerita khusus dari pengrajin belum tersedia.'}
         </p>
 
-        <div className="artisan-detail__info-grid">
-          <div className="card artisan-detail__info-card">
-            <p className="section-heading__eyebrow">Alamat</p>
-            <address>{artisan.address}</address>
+        <section
+          className="artisan-visit"
+          aria-labelledby="artisan-visit-title"
+        >
+          <div className="artisan-visit__details">
+            <p className="section-heading__eyebrow">Kunjungi toko</p>
+            <h2 id="artisan-visit-title">
+              Mampir ke <Tone>{artisan.name}</Tone>
+            </h2>
+            <div className="artisan-visit__row">
+              <span className="artisan-visit__icon" aria-hidden="true">
+                📍
+              </span>
+              <div>
+                <h3>Alamat</h3>
+                <address>{artisan.address}</address>
+              </div>
+            </div>
+            <div className="artisan-visit__row">
+              <span className="artisan-visit__icon" aria-hidden="true">
+                🕘
+              </span>
+              <div>
+                <h3>Jam operasional</h3>
+                <dl className="artisan-visit__hours">
+                  {hourRows(artisan.operatingHours).map((row) => (
+                    <div key={row.days}>
+                      <dt>{row.days}</dt>
+                      <dd data-closed={/tutup/i.test(row.hours) || undefined}>
+                        {/tutup/i.test(row.hours) ? 'Tutup' : row.hours}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
             {artisan.gmaps_url && (
               <a
-                className="button button--primary button--md artisan-detail__maps-link"
+                className="button button--primary button--md artisan-visit__maps"
                 href={artisan.gmaps_url}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Lihat di Google Maps
+                Buka di Google Maps <span aria-hidden="true">↗</span>
               </a>
             )}
-            {mapEmbedUrl && (
-              <iframe
-                className="artisan-detail__map"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                src={mapEmbedUrl}
-                title={`Peta lokasi ${artisan.name}`}
-              />
-            )}
           </div>
-          <div className="card artisan-detail__info-card">
-            <p className="section-heading__eyebrow">Jam operasional</p>
-            <p>{artisan.operatingHours}</p>
-          </div>
-        </div>
+          {mapEmbedUrl && (
+            <iframe
+              className="artisan-visit__map"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              src={mapEmbedUrl}
+              title={`Peta lokasi ${artisan.name}`}
+            />
+          )}
+        </section>
 
         <section
           className="artisan-story"
@@ -237,7 +350,8 @@ export function ArtisanDetailPage() {
               {hasArtisanStory ? 'Cerita usaha' : 'Ringkasan usaha ilustratif'}
             </p>
             <h2 id="artisan-story-title">
-              {hasArtisanStory ? `Di balik ${artisan.name}` : `Tentang ${artisan.name}`}
+              {hasArtisanStory ? 'Di balik ' : 'Tentang '}
+              <Tone color="sea">{artisan.name}</Tone>
             </h2>
             {(story.founder || story.since) && (
               <p className="artisan-story__meta">
@@ -308,6 +422,8 @@ export function ArtisanDetailPage() {
               eyebrow={processEyebrow}
               level={2}
               title="Dari tangan ke karya"
+              accent="ke karya"
+              accentColor="gold"
               description={
                 ownProcess
                   ? undefined
