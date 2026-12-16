@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useSession } from '../../demo/store'
 import suroCraftLogo from '../../assets/logo-surocraft.webp'
 import { Button } from '../ui/Button'
 
@@ -28,6 +29,7 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
+  const session = useSession()
 
   useEffect(() => {
     const updateScrolled = () => setScrolled(window.scrollY > 24)
@@ -92,13 +94,27 @@ export function Navbar() {
               </NavLink>
             ))}
           </div>
-          <Button
-            onClick={() => setMenuOpen(false)}
-            size="sm"
-            to="/daftar"
-          >
-            Daftarkan UMKM
-          </Button>
+          <div className="navbar__account">
+            {session ? (
+              <Button
+                onClick={() => setMenuOpen(false)}
+                size="sm"
+                to={session.role === 'admin' ? '/admin' : '/dasbor'}
+              >
+                {session.role === 'admin' ? 'Dasbor admin' : 'Dasbor toko'}
+              </Button>
+            ) : (
+              // Visitors browse without an account; sellers and admins
+              // sign in from the Daftarkan UMKM page
+              <Button
+                onClick={() => setMenuOpen(false)}
+                size="sm"
+                to="/daftar"
+              >
+                Daftarkan UMKM
+              </Button>
+            )}
+          </div>
         </div>
       </nav>
     </header>

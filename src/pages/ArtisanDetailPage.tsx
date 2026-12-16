@@ -137,6 +137,9 @@ export function ArtisanDetailPage() {
               />
               <div>
                 <Badge variant="neutral">{artisan.specialty}</Badge>
+                {artisan.isDemo && (
+                  <Badge variant="primary">Toko demo</Badge>
+                )}
                 {artisan.isClosedPermanently && (
                   <Badge variant="accent">Tutup permanen</Badge>
                 )}

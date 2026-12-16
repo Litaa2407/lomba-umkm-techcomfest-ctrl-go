@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
+import { catalogIsStale, reloadInto, skipIntro } from '../../demo/catalogSync'
 import DeepSeaBackground from '../DeepSeaBackground'
 import { MascotGuideProvider } from '../mascot/MascotGuideProvider'
 import type { MascotTopic } from '../mascot/MascotGuideContext'
@@ -28,6 +29,8 @@ const supportsViewTransition =
 // Each page sits at its own depth, so moving between pages feels like
 // swimming to another part of the same sea.
 function depthForPath(pathname: string) {
+  // the dashboards work in calm, dark water: no light rays behind the text
+  if (isDashboardPath(pathname)) return 0.6
   if (pathname.startsWith('/pengrajin/')) return 0.34
   if (pathname.startsWith('/pengrajin')) return 0.26
   if (pathname.startsWith('/kerajinan/')) return 0.2
@@ -37,12 +40,23 @@ function depthForPath(pathname: string) {
   return 0
 }
 
+// Seller and admin dashboards are an app of their own: no site navigation
+const isDashboardPath = (pathname: string) => /^\/(dasbor|admin)(\/|$)/.test(pathname)
+
+// Demo pages work on the live demo data; every other page shows the catalog
+// built when the site was loaded
+const isAccountPath = (pathname: string) =>
+  ['/masuk', '/daftar', '/dasbor', '/admin'].some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  )
+
 export function Layout() {
   const location = useLocation()
   const prefersReducedMotion = useReducedMotion() ?? false
   const lenisRef = useRef<Lenis | null>(null)
   // The page stays mounted under the intro; its entrance waits for this
-  const [introDone, setIntroDone] = useState(false)
+  const [introDone, setIntroDone] = useState(skipIntro)
+  const dashboard = isDashboardPath(location.pathname)
   const finishIntro = useCallback(() => setIntroDone(true), [])
   const isMascotPage =
     location.pathname === '/' ||
@@ -96,6 +110,13 @@ export function Layout() {
     lenis.scrollTo(window.scrollY, { immediate: true, force: true })
   }, [location.key])
 
+  // Coming back to the catalog after approving a shop or adding a product:
+  // load the page again so it shows them
+  useLayoutEffect(() => {
+    if (isAccountPath(location.pathname) || !catalogIsStale()) return
+    reloadInto(`${location.pathname}${location.search}${location.hash}`)
+  }, [location.pathname, location.search, location.hash])
+
   // A navbar dive (Navbar.tsx) ends once the new page has swum in: the
   // transition starts as this page commits and lasts about 0.95s (index.css)
   useEffect(() => {
@@ -121,12 +142,15 @@ export function Layout() {
         paused={!introDone}
       />
       <IntroDoneContext.Provider value={introDone}>
-      <div className="app-shell" data-gen={generation.odd ? 'b' : 'a'}>
-        <PageIntroOverlay onFinish={finishIntro} />
+      <div
+        className={`app-shell${dashboard ? ' app-shell--dashboard' : ''}`}
+        data-gen={generation.odd ? 'b' : 'a'}
+      >
+        {!skipIntro && <PageIntroOverlay onFinish={finishIntro} />}
         <a className="skip-link" href="#konten-utama">
           Lewati ke konten utama
         </a>
-        <Navbar />
+        {!dashboard && <Navbar />}
         <main id="konten-utama">
           <MascotGuideProvider
             enabled={isMascotPage && introDone}
@@ -155,7 +179,7 @@ export function Layout() {
             </motion.div>
           </MascotGuideProvider>
         </main>
-        <Footer />
+        {!dashboard && <Footer />}
       </div>
       </IntroDoneContext.Provider>
       <ScrollRestoration

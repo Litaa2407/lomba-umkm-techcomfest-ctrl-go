@@ -38,6 +38,30 @@ const router = createBrowserRouter([
         }),
       },
       {
+        path: 'masuk',
+        lazy: async () => ({
+          Component: (await import('./pages/LoginPage')).LoginPage,
+        }),
+      },
+      {
+        path: 'dasbor',
+        lazy: async () => ({
+          Component: (await import('./pages/SellerDashboardPage')).SellerDashboardPage,
+        }),
+      },
+      {
+        path: 'admin',
+        lazy: async () => ({
+          Component: (await import('./pages/AdminPage')).AdminPage,
+        }),
+      },
+      {
+        path: 'admin/pengajuan/:id',
+        lazy: async () => ({
+          Component: (await import('./pages/AdminReviewPage')).AdminReviewPage,
+        }),
+      },
+      {
         path: 'pengrajin',
         lazy: async () => ({
           Component: (await import('./pages/ArtisansPage')).ArtisansPage,

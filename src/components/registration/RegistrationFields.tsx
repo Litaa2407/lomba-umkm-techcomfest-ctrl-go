@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
+import type { HoursGroup } from '../../demo/types'
 
 /* Price ---------------------------------------------------------------- */
 
@@ -7,8 +8,18 @@ const groupThousands = (digits: string) =>
 
 // Digits only, shown with thousands dots as they are typed (150000 →
 // 150.000). The caret stays after the same digit while the dots move.
-export function PriceInput({ id, name }: { id: string; name: string }) {
-  const [value, setValue] = useState('')
+export function PriceInput({
+  id,
+  name,
+  defaultValue,
+}: {
+  id: string
+  name: string
+  defaultValue?: number
+}) {
+  const [value, setValue] = useState(
+    defaultValue ? groupThousands(String(defaultValue)) : '',
+  )
   const inputRef = useRef<HTMLInputElement>(null)
   const caretDigits = useRef<number | null>(null)
 
@@ -87,8 +98,6 @@ function dayRuns(days: boolean[], wanted: boolean) {
   }
   return runs.join(', ')
 }
-
-type HoursGroup = { id: number; days: boolean[]; open: string; close: string }
 
 const time = (value: string) => value.replace(':', '.')
 const firstDay = (days: boolean[]) => days.indexOf(true)
@@ -231,16 +240,24 @@ function HoursGroupRow({
 // A weekly schedule, not a calendar. Most shops keep one opening time, so it
 // starts as one row; days with other hours get a row of their own. A day
 // belongs to one row at most: picking it in a row takes it out of the others.
-export function OperatingHoursPicker() {
-  const nextId = useRef(1)
-  const [groups, setGroups] = useState<HoursGroup[]>([
-    {
-      id: 0,
-      days: [true, true, true, true, true, true, false],
-      open: '09:00',
-      close: '17:00',
-    },
-  ])
+export function OperatingHoursPicker({
+  initialGroups,
+}: {
+  initialGroups?: HoursGroup[]
+}) {
+  const [groups, setGroups] = useState<HoursGroup[]>(
+    initialGroups?.length
+      ? initialGroups
+      : [
+          {
+            id: 0,
+            days: [true, true, true, true, true, true, false],
+            open: '09:00',
+            close: '17:00',
+          },
+        ],
+  )
+  const nextId = useRef(Math.max(...groups.map((group) => group.id)) + 1)
   const [touched, setTouched] = useState(false)
 
   const valid = groups.every((group) => !groupError(group) && group.open && group.close)
@@ -322,6 +339,7 @@ export function OperatingHoursPicker() {
         Tampil di katalog: <strong>{valid ? summary : '—'}</strong>
       </p>
       <input name="operatingHours" type="hidden" value={valid ? summary : ''} />
+      <input name="hoursJson" type="hidden" value={JSON.stringify(groups)} />
     </fieldset>
   )
 }
@@ -331,8 +349,8 @@ export function OperatingHoursPicker() {
 const STORY_MIN = 20
 const STORY_MAX = 500
 
-export function StoryField() {
-  const [length, setLength] = useState(0)
+export function StoryField({ defaultValue = '' }: { defaultValue?: string }) {
+  const [length, setLength] = useState(defaultValue.length)
   const state =
     length === 0
       ? 'empty'
@@ -350,6 +368,7 @@ export function StoryField() {
       <textarea
         aria-describedby="business-story-hint business-story-count"
         className="field__input registration-form__textarea"
+        defaultValue={defaultValue}
         id="business-story"
         maxLength={STORY_MAX}
         minLength={STORY_MIN}

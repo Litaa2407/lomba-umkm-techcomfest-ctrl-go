@@ -39,6 +39,8 @@ export type Artisan = {
   story: string
   whatsappNumber: string
   isClosedPermanently?: boolean
+  // registered and approved in this browser's demo mode (src/demo)
+  isDemo?: boolean
 }
 
 export type CraftProduct = {
