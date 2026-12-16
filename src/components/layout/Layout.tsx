@@ -97,13 +97,13 @@ export function Layout() {
   }, [location.key])
 
   // A navbar dive (Navbar.tsx) ends once the new page has swum in: the
-  // transition starts as this page commits and lasts 0.7s (index.css)
+  // transition starts as this page commits and lasts about 0.95s (index.css)
   useEffect(() => {
     const root = document.documentElement
     if (root.dataset.nav !== 'dive') return
     const timer = window.setTimeout(() => {
       delete root.dataset.nav
-    }, 900)
+    }, 1200)
     return () => window.clearTimeout(timer)
   }, [location.key])
 

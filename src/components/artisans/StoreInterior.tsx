@@ -56,6 +56,12 @@ export function StoreInterior({
 }: StoreInteriorProps) {
   const reducedMotion = useReducedMotion() ?? false
   const shelfSize = useShelfSize()
+  // Walking in: in front of the closed doors with a welcome, then the doors
+  // swing open, then the products are set out on the shelves
+  const [phase, setPhase] = useState<'welcome' | 'opening' | 'inside'>(
+    reducedMotion ? 'inside' : 'welcome',
+  )
+  const entered = phase !== 'welcome'
   const closeRef = useRef<HTMLButtonElement>(null)
   const palette = theme?.palette ?? {
     primary: tint,
@@ -65,8 +71,17 @@ export function StoreInterior({
   }
 
   useEffect(() => {
+    if (phase !== 'welcome') return
+    const timer = window.setTimeout(() => setPhase('opening'), 1500)
+    return () => window.clearTimeout(timer)
+  }, [phase])
+
+  useEffect(() => {
+    if (entered) closeRef.current?.focus({ preventScroll: true })
+  }, [entered])
+
+  useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
-    closeRef.current?.focus({ preventScroll: true })
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onLeave()
     }
@@ -112,8 +127,8 @@ export function StoreInterior({
         animate={{ scale: 1, y: 0, opacity: 1 }}
         className="store__room"
         exit={reducedMotion ? { opacity: 0 } : { scale: 0.92, y: 30, opacity: 0 }}
-        initial={reducedMotion ? { opacity: 0 } : { scale: 0.82, y: 60, opacity: 0 }}
-        transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+        initial={reducedMotion ? { opacity: 0 } : { scale: 0.86, y: 50, opacity: 0 }}
+        transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
       >
         <div className="store__awning" aria-hidden="true" />
 
@@ -144,7 +159,7 @@ export function StoreInterior({
           </button>
         </header>
 
-        <div className="store__wall">
+        <div className="store__wall" data-entered={entered || undefined}>
           {products.length === 0 ? (
             <p className="store__empty">
               Rak toko ini sedang kosong. Belum ada produk aktif di katalog.
@@ -164,13 +179,20 @@ export function StoreInterior({
                 >
                   {row.map((product, index) => (
                     <motion.li
-                      animate={{ opacity: 1, y: 0 }}
+                      animate={
+                        entered ? { opacity: 1, y: 0 } : { opacity: 0, y: -28 }
+                      }
                       className="store__item"
-                      initial={reducedMotion ? false : { opacity: 0, y: -24 }}
+                      initial={reducedMotion ? false : { opacity: 0, y: -28 }}
                       key={product.id}
+                      style={
+                        {
+                          '--tag-delay': `${0.55 + (rowIndex * shelfSize + index) * 0.08}s`,
+                        } as CSSProperties
+                      }
                       transition={{
-                        delay: 0.25 + (rowIndex * shelfSize + index) * 0.06,
-                        duration: 0.4,
+                        delay: 0.35 + (rowIndex * shelfSize + index) * 0.08,
+                        duration: 0.45,
                         ease: [0.2, 0.8, 0.2, 1],
                       }}
                     >
@@ -247,6 +269,77 @@ export function StoreInterior({
             </a>
           </div>
         </footer>
+
+        {/* a sweep of light across the room as the doors open */}
+        {phase !== 'welcome' && !reducedMotion && (
+          <motion.div
+            animate={{ x: '120%', opacity: [0, 0.7, 0] }}
+            aria-hidden="true"
+            className="store__light"
+            initial={{ x: '-120%', opacity: 0 }}
+            transition={{ duration: 1.1, ease: 'easeInOut', delay: 0.15 }}
+          />
+        )}
+
+        {phase !== 'inside' && (
+          <div
+            aria-hidden="true"
+            className="store__entrance"
+            onClick={() => setPhase('opening')}
+          >
+            {(['left', 'right'] as const).map((side) => (
+              <motion.div
+                animate={
+                  entered
+                    ? { rotateY: side === 'left' ? 100 : -100, opacity: 0 }
+                    : { rotateY: 0, opacity: 1 }
+                }
+                className={`store__door store__door--${side}`}
+                initial={false}
+                key={side}
+                onAnimationComplete={() => {
+                  if (entered && side === 'left') setPhase('inside')
+                }}
+                transition={{
+                  rotateY: { duration: 0.9, ease: [0.45, 0, 0.2, 1] },
+                  opacity: { duration: 0.3, delay: 0.6 },
+                }}
+              />
+            ))}
+
+            <motion.div
+              animate={
+                entered
+                  ? { opacity: 0, scale: 1.08, y: -10 }
+                  : { opacity: 1, scale: 1, y: 0 }
+              }
+              className="store__welcome"
+              initial={{ opacity: 0, scale: 0.9, y: 16 }}
+              transition={
+                entered
+                  ? { duration: 0.3 }
+                  : { duration: 0.55, delay: 0.25, ease: [0.2, 0.8, 0.2, 1] }
+              }
+            >
+              <span
+                className={`store__open-sign${closed ? ' store__open-sign--closed' : ''}`}
+              >
+                {closed ? 'Tutup' : 'Buka'}
+              </span>
+              <motion.img
+                alt=""
+                animate={{ scale: 1, rotate: 0 }}
+                className="store__welcome-logo"
+                initial={{ scale: 0.4, rotate: -20 }}
+                src={artisan.logo}
+                transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.35 }}
+              />
+              <p className="store__welcome-eyebrow">Selamat datang di</p>
+              <p className="store__welcome-name">{artisan.name}</p>
+              <p className="store__welcome-hint">Ketuk untuk masuk</p>
+            </motion.div>
+          </div>
+        )}
       </motion.div>
     </motion.div>,
     document.body,

@@ -23,7 +23,6 @@ const chapters = [
   { id: 'tentang-cara', depth: 30, label: 'Cara kerja' },
   { id: 'tentang-beda', depth: 44, label: 'Pembeda' },
   { id: 'tentang-dampak', depth: 60, label: 'Dampak' },
-  { id: 'tentang-arah', depth: 78, label: 'Arah' },
   { id: 'tentang-ajak', depth: 100, label: 'Dasar laut' },
 ]
 
@@ -85,34 +84,16 @@ const differences = [
   },
 ]
 
-const roadmap = [
+const impactPoints = [
   {
-    phase: 'Sekarang',
-    state: 'now',
-    items: [
-      'Katalog kerajinan per kategori',
-      'Profil dan pasar pengrajin interaktif',
-      'Lokasi lewat Google Maps',
-      'Formulir pendaftaran UMKM',
-    ],
+    mark: '8.3',
+    title: 'Target 8.3',
+    text: 'Mendorong tumbuhnya usaha mikro, kecil, dan menengah.',
   },
   {
-    phase: 'Berikutnya',
-    state: 'next',
-    items: [
-      'Cerita asli dari wawancara pengrajin',
-      'Foto proses pembuatan karya',
-      'Kontak WhatsApp yang terverifikasi',
-    ],
-  },
-  {
-    phase: 'Nanti',
-    state: 'later',
-    items: [
-      'Jadwal workshop dan kelas kerajinan',
-      'Rute wisata kerajinan Surabaya',
-      'Kolaborasi dengan desainer dan sekolah',
-    ],
+    mark: '✓',
+    title: 'Pemasukan langsung ke pembuatnya',
+    text: 'Setiap kunjungan ke toko pengrajin berarti pemasukan yang langsung sampai ke tangan pembuatnya.',
   },
 ]
 
@@ -373,63 +354,57 @@ export function AboutPage() {
 
       <section id="tentang-dampak" className="about-section">
         <Container>
-          <Reveal
-            className="about-card about-impact"
-            data-mascot-topic="aboutImpact"
-          >
-            <div className="about-impact__badge" aria-hidden="true">
-              <span>SDG</span>
-              <strong>8</strong>
-            </div>
-            <div>
+          <div className="about-diff">
+            <Reveal
+              className="about-diff__intro"
+              data-mascot-topic="aboutImpact"
+            >
               <ChapterTag depth={60}>Dampak yang dituju</ChapterTag>
               <h2 className="about-title">
-                Pekerjaan layak dan <Tone color="sea">pertumbuhan ekonomi lokal.</Tone>
+                Pekerjaan layak dan{' '}
+                <Tone color="sea">pertumbuhan ekonomi lokal.</Tone>
               </h2>
               <p className="about-text">
                 SuroCraft sejalan dengan Tujuan Pembangunan Berkelanjutan nomor
-                8, khususnya target 8.3: mendorong tumbuhnya usaha mikro, kecil,
-                dan menengah. Setiap kunjungan ke toko pengrajin berarti
-                pemasukan yang langsung sampai ke tangan pembuatnya.
+                8, khususnya target 8.3.
               </p>
-            </div>
-          </Reveal>
-        </Container>
-      </section>
-
-      <section id="tentang-arah" className="about-section">
-        <Container>
-          <Reveal className="about-section__head" data-mascot-topic="aboutFuture">
-            <ChapterTag depth={78}>Arah ke depan</ChapterTag>
-            <h2 className="about-title">
-              Masih menyelam <Tone color="sea">lebih dalam.</Tone>
-            </h2>
-            <p className="about-text">
-              Bagian yang belum selesai kami tandai sebagai rencana.
-            </p>
-          </Reveal>
-          <ol className="about-roadmap">
-            {roadmap.map((stage, index) => (
-              <li key={stage.phase} data-state={stage.state}>
-                <Reveal className="about-roadmap__stage" delay={index * 0.1}>
-                  <span className="about-roadmap__marker" aria-hidden="true" />
-                  <h3>
-                    {stage.phase}
-                    {stage.state === 'now' ? (
-                      <span className="about-roadmap__live">Sudah jalan</span>
-                    ) : (
-                      <span className="about-roadmap__plan">Rencana</span>
-                    )}
-                  </h3>
-                  <ul>
-                    {stage.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
+            </Reveal>
+            <ul className="about-diff__list">
+              <li>
+                <Reveal className="about-sdg">
+                  <span className="about-sdg__tile" aria-hidden="true">
+                    <small>SDG</small>
+                    <strong>8</strong>
+                  </span>
+                  <div>
+                    <p className="about-sdg__eyebrow">
+                      Tujuan Pembangunan Berkelanjutan
+                    </p>
+                    <h3>Pekerjaan layak dan pertumbuhan ekonomi</h3>
+                  </div>
                 </Reveal>
               </li>
-            ))}
-          </ol>
+              {impactPoints.map((item, index) => (
+                <li key={item.title}>
+                  <Reveal
+                    className="about-diff__item"
+                    delay={(index + 1) * 0.06}
+                  >
+                    <span
+                      className={`about-diff__check${item.mark.length > 1 ? ' about-diff__check--text' : ''}`}
+                      aria-hidden="true"
+                    >
+                      {item.mark}
+                    </span>
+                    <div>
+                      <h3>{item.title}</h3>
+                      <p>{item.text}</p>
+                    </div>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
+          </div>
         </Container>
       </section>
 
@@ -471,25 +446,6 @@ export function AboutPage() {
               </Link>
             </Reveal>
           </div>
-
-          <Reveal className="about-team" delay={0.15}>
-            <div>
-              <p className="about-team__eyebrow">Tim di balik SuroCraft</p>
-              <h3 className="keycaps keycaps--large" aria-label="Ctrl + Go">
-                <kbd>Ctrl</kbd>
-                <span aria-hidden="true">+</span>
-                <kbd>Go</kbd>
-              </h3>
-              <p className="about-team__school">
-                Universitas Katolik Widya Mandala Surabaya
-              </p>
-              <p className="about-team__text">
-                SuroCraft kami buat untuk Techcomfest, dengan satu harapan:
-                karya tangan pengrajin Surabaya lebih mudah ditemukan, dikenal,
-                dan didukung.
-              </p>
-            </div>
-          </Reveal>
         </Container>
       </section>
     </div>

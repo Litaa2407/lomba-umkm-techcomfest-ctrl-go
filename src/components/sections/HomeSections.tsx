@@ -518,7 +518,7 @@ export function WhySection() {
 export function ClosingCtaSection() {
   return (
     <section
-      className="hm-section"
+      className="hm-section hm-section--last"
       data-mascot-topic="closing"
       // The CTA cards run to the right edge, under the mascot's bubble
       data-mascot-quiet

@@ -417,10 +417,59 @@ button {
   will-change: transform, opacity;
 }
 
-/* While the intro fades away (as one composited layer, its sea still
-   moving): the page underneath can already be used */
+/* Exit: the water drains upward, its wavy edge (.page-intro__edge) sweeping
+   over the page, as if the site surfaced out of the sea. A CSS animation of
+   transform only, so it stays smooth while the page below starts up. The
+   page underneath can already be used. */
 .page-intro--leaving {
   pointer-events: none;
+  animation: intro-drain 980ms cubic-bezier(0.7, 0, 0.25, 1) 60ms forwards;
+}
+
+.page-intro--leaving .page-intro__content {
+  animation: intro-content-out 420ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* The page swims up into place behind the draining water */
+.page-intro--leaving ~ main {
+  animation: intro-page-rise 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes intro-drain {
+  to {
+    transform: translateY(calc(-100% - clamp(60px, 9vw, 130px)));
+  }
+}
+
+@keyframes intro-content-out {
+  to {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.94);
+  }
+}
+
+@keyframes intro-page-rise {
+  from {
+    opacity: 0.4;
+    transform: translateY(56px);
+  }
+}
+
+@keyframes intro-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-intro--leaving {
+    animation: intro-fade-out 240ms ease forwards;
+  }
+
+  .page-intro--leaving .page-intro__content,
+  .page-intro--leaving ~ main {
+    animation: none;
+  }
 }
 
 .page-intro--leaving .page-intro__skip {
@@ -953,19 +1002,9 @@ button {
   line-height: 1;
 }
 
-.keycaps--large {
-  gap: 10px;
-  font-size: 1.4rem;
-}
 
-.keycaps--large kbd {
-  min-width: 64px;
-  height: 50px;
-  padding: 0 16px;
-  border-bottom-width: 5px;
-  border-radius: 12px;
-  font-size: 1.3rem;
-}
+
+
 
 /* Temporary preview for the design-system stage */
 .foundation-preview {
@@ -3729,7 +3768,12 @@ button {
 /* About page: a dive from the surface to the seabed */
 .about-page {
   position: relative;
-  padding-bottom: clamp(64px, 9vw, 120px);
+}
+
+/* the last chapter: the footer's own top margin is enough space below it */
+/* the last chapter: see "Space above the footer" */
+.about-section.about-cta {
+  padding-bottom: var(--page-end);
 }
 
 .about-tag {
@@ -3813,6 +3857,8 @@ button {
 /* Hero */
 .about-hero {
   display: grid;
+  /* the sonar labels orbit close to the edge on ~1024px screens */
+  overflow-x: clip;
   min-height: calc(92svh - 80px);
   align-items: center;
   padding-block: clamp(56px, 8vw, 96px);
@@ -3954,11 +4000,12 @@ button {
 
 @media (min-width: 1024px) and (max-width: 1240px) {
   .about-sonar {
-    width: 300px;
+    right: 24px;
+    width: 280px;
   }
 
   .about-sonar__chip {
-    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(160px)
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(140px)
       rotate(calc(var(--angle) * -1));
   }
 }
@@ -4135,136 +4182,105 @@ button {
   line-height: 1.6;
 }
 
-/* Impact */
-.about-impact {
-  display: grid;
-  gap: 24px;
-  align-items: center;
-  background: linear-gradient(135deg, rgba(16, 92, 92, 0.5), var(--glass-strong));
+/* a short code ("8.3") in place of the check mark */
+.about-diff__check--text {
+  font-size: 0.72rem;
+  letter-spacing: -0.02em;
 }
 
-.about-impact__badge {
+/* Impact: the SDG goal as the first card of the list, in the goal's own red */
+.about-sdg {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 20px 16px 16px;
+  border: 1px solid rgba(255, 140, 170, 0.28);
+  border-radius: 20px;
+  background: linear-gradient(
+    120deg,
+    rgba(162, 25, 66, 0.34),
+    rgba(162, 25, 66, 0.08) 60%,
+    var(--glass-sea)
+  );
+}
+
+.about-sdg__tile {
   display: grid;
-  width: 120px;
-  height: 120px;
+  flex: none;
+  width: 68px;
+  height: 68px;
   place-content: center;
-  border-radius: 30px;
+  border-radius: 16px;
   background: #a21942;
-  box-shadow: 0 16px 40px rgba(162, 25, 66, 0.35);
+  box-shadow: 0 10px 24px rgba(162, 25, 66, 0.35);
   color: #fff;
   text-align: center;
 }
 
-.about-impact__badge span {
-  font-size: 0.8rem;
+.about-sdg__tile small {
+  font-size: 0.6rem;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
 }
 
-.about-impact__badge strong {
+.about-sdg__tile strong {
   font-family: 'DM Serif Display', Georgia, serif;
-  font-size: 3.4rem;
+  font-size: 2.2rem;
   font-weight: 400;
   line-height: 1;
 }
 
-/* Roadmap */
-.about-roadmap {
-  position: relative;
-  display: grid;
-  gap: 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.about-roadmap__stage {
-  position: relative;
-  height: 100%;
-  padding: 26px 24px 24px;
-  border: 1px dashed rgba(234, 252, 255, 0.22);
-  border-radius: 24px;
-  background: rgba(4, 26, 51, 0.5);
-}
-
-[data-state='now'] > * > .about-roadmap__stage,
-[data-state='now'] .about-roadmap__stage {
-  border-style: solid;
-  border-color: rgba(77, 255, 210, 0.4);
-  background: linear-gradient(160deg, rgba(16, 92, 92, 0.45), var(--glass-strong));
-}
-
-.about-roadmap__marker {
-  display: block;
-  width: 14px;
-  height: 14px;
-  margin-bottom: 16px;
-  border: 2px solid var(--color-sea-light);
-  border-radius: 50%;
-}
-
-[data-state='now'] .about-roadmap__marker {
-  border-color: var(--color-glow);
-  background: var(--color-glow);
-  box-shadow: 0 0 0 6px rgba(77, 255, 210, 0.16);
-}
-
-.about-roadmap__stage h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 14px;
-  color: var(--color-ink);
-  font-size: 1.25rem;
-}
-
-.about-roadmap__live,
-.about-roadmap__plan {
-  padding: 3px 9px;
-  border-radius: 999px;
+.about-sdg__eyebrow {
+  margin: 0 0 4px;
+  color: #ffb3c6;
   font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
-.about-roadmap__live {
-  background: rgba(77, 255, 210, 0.16);
-  color: var(--color-glow);
-}
-
-.about-roadmap__plan {
-  background: rgba(234, 252, 255, 0.08);
-  color: var(--color-muted);
-}
-
-.about-roadmap__stage ul {
-  display: grid;
-  gap: 10px;
+.about-sdg h3 {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  color: var(--color-ink);
+  font-size: 1.12rem;
+  line-height: 1.35;
 }
 
-.about-roadmap__stage li {
-  position: relative;
-  padding-left: 20px;
-  color: var(--color-muted);
-  line-height: 1.5;
-}
 
-.about-roadmap__stage li::before {
-  position: absolute;
-  top: 0.6em;
-  left: 2px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-sea-light);
-  content: '';
-  opacity: 0.7;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* CTA */
 .about-cta__grid {
@@ -4280,11 +4296,17 @@ button {
 }
 
 .about-cta__card h3 {
-  max-width: 24ch;
+  max-width: 30ch;
   margin-bottom: 18px;
   font-family: 'DM Serif Display', Georgia, serif;
   font-size: clamp(1.5rem, 2.4vw, 1.9rem);
   font-weight: 400;
+}
+
+/* both buttons sit on the card's bottom edge, level with each other,
+   however many lines the heading above takes */
+.about-cta__card .button {
+  margin-top: auto;
 }
 
 .about-cta__card--coral {
@@ -4306,8 +4328,7 @@ button {
 
 @media (min-width: 720px) {
   .about-problems,
-  .about-steps,
-  .about-roadmap {
+  .about-steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
@@ -4315,10 +4336,11 @@ button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .about-impact {
-    grid-template-columns: auto 1fr;
-    gap: 40px;
-  }
+
+
+
+
+
 }
 
 @media (min-width: 960px) {
@@ -5975,17 +5997,21 @@ body {
   animation-duration: 0s;
 }
 
+/* Two beats, never both pages half-visible at once (that read as a
+   ghosted double page): the old page sinks away first, then the next one
+   swims up into its place. Opacity and transform only (no blur): cheap
+   enough for older phones. */
 @keyframes page-sink-out {
   to {
     opacity: 0;
-    transform: translateY(-20px);
+    transform: translateY(-18px);
   }
 }
 
 @keyframes page-rise-in {
   from {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(26px);
   }
 }
 
@@ -6026,50 +6052,54 @@ body {
 
 ::view-transition-old(page-a),
 ::view-transition-old(page-b) {
-  animation: page-sink-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: page-sink-out 220ms cubic-bezier(0.5, 0, 0.75, 0) both;
 }
 
 ::view-transition-new(page-a),
 ::view-transition-new(page-b) {
-  animation: page-rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+  animation: page-rise-in 520ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
 }
 
-/* Navbar navigation: a dive like entering Pengrajin. The old page drifts
-   past the camera, then the next one swims in from farther away and higher
-   up, as the 3D camera does there. Navbar.tsx sets html[data-nav='dive']
-   and --dive-y (the scroll position) for the length of the transition. */
+/* Navbar navigation: a dive. The old page drifts past the camera, then the
+   next one swims in from deeper down, as the 3D camera does on Pengrajin.
+   Navbar.tsx sets html[data-nav='dive'] and --dive-y (the scroll position)
+   for the length of the transition. */
 html[data-nav='dive']::view-transition-old(page-a),
 html[data-nav='dive']::view-transition-old(page-b) {
   transform-origin: 50% calc(var(--dive-y, 0px) + 45vh);
-  animation: page-dive-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: page-dive-out 280ms cubic-bezier(0.5, 0, 0.75, 0) both;
 }
 
 html[data-nav='dive']::view-transition-new(page-a),
 html[data-nav='dive']::view-transition-new(page-b) {
-  transform-origin: 50% 35vh;
-  animation: page-dive-in 600ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+  transform-origin: 50% 30vh;
+  animation: page-dive-in 680ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
 }
 
-/* Phones: a lighter dive, a short glide up with no scaling */
+/* Phones: a lighter dive, a glide with no scaling */
 @media (max-width: 720px) {
+  html[data-nav='dive']::view-transition-old(page-a),
+  html[data-nav='dive']::view-transition-old(page-b) {
+    animation: page-sink-out 220ms cubic-bezier(0.5, 0, 0.75, 0) both;
+  }
+
   html[data-nav='dive']::view-transition-new(page-a),
   html[data-nav='dive']::view-transition-new(page-b) {
-    animation: page-rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+    animation: page-rise-in 520ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
   }
 }
 
-/* Opacity and transform only (no blur): cheap enough for older phones */
 @keyframes page-dive-out {
   to {
     opacity: 0;
-    transform: scale(1.03);
+    transform: scale(1.04);
   }
 }
 
 @keyframes page-dive-in {
   from {
     opacity: 0;
-    transform: translateY(32px) scale(0.95);
+    transform: translateY(44px) scale(0.965);
   }
 }
 
@@ -6597,41 +6627,54 @@ html[data-nav='dive']::view-transition-new(page-b) {
 
 /* Spacious screens: float the panels over the scene without crowding them */
 @media (min-width: 1200px) and (min-height: 640px) {
+  /* The scene fills the section; the panels sit in a grid over it, so the
+     intro at the top and the shop card at the bottom stack instead of
+     overlapping on shorter laptop screens (the section grows instead) */
   .reef {
-    display: block;
-    height: clamp(560px, calc(100svh - 86px), 980px);
+    display: grid;
+    grid-template-areas: none;
+    grid-template-columns:
+      var(--edge) 410px 40px minmax(0, 1fr)
+      calc(150px + var(--edge));
+    grid-template-rows:
+      clamp(28px, 5vh, 56px) auto minmax(20px, 1fr) auto
+      clamp(28px, 5vh, 52px);
+    gap: 0;
+    height: auto;
+    min-height: clamp(560px, calc(100svh - 86px), 980px);
     padding-top: 0;
   }
 
   .reef__stage {
     position: absolute;
+    /* out of the grid: it covers the whole section behind the panels */
+    grid-area: auto;
     inset: 0;
     height: auto;
     -webkit-mask-image: linear-gradient(180deg, #000 0, #000 88%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 0, #000 88%, transparent 100%);
   }
 
-  /* a soft shade behind the panel so it reads over the scene */
+  /* a shade behind the panel so its text reads over the stalls behind it */
   .reef__stage::before {
     position: absolute;
     z-index: 1;
     inset: 0;
-    background: linear-gradient(90deg, rgba(2, 14, 34, 0.62) 0%, rgba(2, 14, 34, 0.3) 30%, transparent 52%);
+    background: linear-gradient(90deg, rgba(2, 14, 34, 0.78) 0%, rgba(2, 14, 34, 0.62) 26%, rgba(2, 14, 34, 0.25) 40%, transparent 54%);
     content: '';
     pointer-events: none;
   }
 
   .reef__head,
   .reef__card {
-    position: absolute;
+    position: relative;
     z-index: 2;
-    left: var(--edge);
-    width: 410px;
+    width: auto;
     margin: 0;
   }
 
   .reef__head {
-    top: clamp(28px, 5%, 56px);
+    grid-area: 2 / 2 / 3 / 3;
   }
 
   .reef__head h1 {
@@ -6640,7 +6683,8 @@ html[data-nav='dive']::view-transition-new(page-b) {
   }
 
   .reef__card {
-    bottom: clamp(28px, 5%, 52px);
+    grid-area: 4 / 2 / 5 / 3;
+    align-self: end;
     gap: 9px;
     padding: 16px;
   }
@@ -6660,12 +6704,11 @@ html[data-nav='dive']::view-transition-new(page-b) {
   }
 
   .reef__dock {
-    position: absolute;
+    position: relative;
     z-index: 2;
     /* between the panel and the mascot in the corner */
-    right: calc(var(--edge) + 150px);
-    bottom: clamp(28px, 5%, 52px);
-    left: calc(var(--edge) + 450px);
+    grid-area: 4 / 4 / 5 / 5;
+    align-self: end;
     width: auto;
     margin: 0;
   }
@@ -7385,45 +7428,15 @@ html[data-nav='dive']::view-transition-new(page-b) {
   50% { translate: 0 -8px; }
 }
 
-/* About: the team behind SuroCraft */
-.about-team {
-  display: flex;
-  align-items: flex-start;
-  gap: 18px;
-  margin-top: 24px;
-  padding: clamp(18px, 3vw, 26px);
-  border: 1px solid var(--glass-border);
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(77, 255, 210, 0.14), transparent 55%),
-    rgba(8, 30, 62, 0.6);
-}
 
-.about-team__eyebrow {
-  margin: 0;
-  color: var(--color-glow);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
 
-.about-team h3 {
-  margin: 12px 0 10px;
-}
 
-.about-team__school {
-  margin: 0;
-  color: var(--color-ink);
-  font-weight: 700;
-}
 
-.about-team__text {
-  max-width: 60ch;
-  margin: 8px 0 0;
-  color: var(--color-muted);
-  line-height: 1.65;
-}
+
+
+
+
+
 
 /* Rotating featured cards: the old face and the new one share one grid
    cell while they cross-fade, so the card never changes size */
@@ -10303,8 +10316,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   }
 
   .about-problems,
-  .about-steps,
-  .about-roadmap {
+  .about-steps {
     gap: 12px;
   }
 
@@ -10355,55 +10367,25 @@ html[data-nav='dive']::view-transition-new(page-b) {
     font-size: 0.94rem;
   }
 
-  .about-impact {
-    gap: 14px;
-  }
 
-  .about-impact__badge {
-    width: 76px;
-    height: 76px;
-    border-radius: 20px;
-  }
 
-  .about-impact__badge span {
-    font-size: 0.68rem;
-  }
 
-  .about-impact__badge strong {
-    font-size: 2.4rem;
-  }
 
-  .about-roadmap__stage {
-    padding: 18px 16px;
-    border-radius: 18px;
-  }
 
-  .about-roadmap__marker {
-    width: 11px;
-    height: 11px;
-    margin-bottom: 11px;
-  }
 
-  .about-roadmap__stage h3 {
-    gap: 7px;
-    margin-bottom: 10px;
-    font-size: 1.05rem;
-  }
 
-  .about-roadmap__live,
-  .about-roadmap__plan {
-    padding: 3px 7px;
-    font-size: 0.64rem;
-  }
 
-  .about-roadmap__stage ul {
-    gap: 7px;
-  }
 
-  .about-roadmap__stage li {
-    padding-left: 17px;
-    font-size: 0.86rem;
-  }
+
+
+
+
+
+
+
+
+
+
 
   .about-cta__grid {
     gap: 12px;
@@ -10901,5 +10883,360 @@ html[data-nav='dive']::view-transition-new(page-b) {
 
   .store__eyebrow {
     display: none;
+  }
+}
+
+/* ── Text on open water ─────────────────────────────────────────────────────
+   White text with no card behind it competes with the bright fish swimming
+   past. A tight dark halo (not a wide soft glow) keeps every letter edge
+   separate from whatever swims behind it. */
+:root {
+  --on-water-shadow: 0 1px 2px rgba(0, 8, 22, 0.75),
+    0 0 12px rgba(0, 8, 22, 0.5);
+}
+
+.navbar__link,
+.product-breadcrumb,
+.reef__head h1,
+.reef__filter-scope,
+.section-heading__eyebrow,
+.section-heading__title,
+.section-heading__description,
+.about-title,
+.shop-hero__eyebrow,
+.pd-lead {
+  text-shadow: var(--on-water-shadow);
+}
+
+/* gradient phrases can't take a text-shadow (it shows through the glyphs);
+   a drop-shadow filter follows their painted shape instead */
+.navbar__link .tone,
+.reef__head .tone,
+.section-heading__title .tone,
+.about-title .tone,
+.about-hero__title .tone,
+.shop-hero__title .tone,
+.hm-hero__title .tone {
+  filter: drop-shadow(0 1px 2px rgba(0, 8, 22, 0.7));
+}
+
+/* faint grey-white on water was the first to disappear: lift it */
+.navbar__link {
+  color: rgba(234, 252, 255, 0.9);
+}
+
+.reef__filter-scope {
+  color: rgba(234, 252, 255, 0.88);
+}
+
+.section-heading__description {
+  color: rgba(225, 244, 252, 0.88);
+}
+
+/* navbar at the surface: a deeper band so fish behind the links stay quiet */
+.site-header:not(.site-header--scrolled):not(.site-header--menu-open) {
+  background: linear-gradient(
+    180deg,
+    rgba(2, 10, 26, 0.66) 0%,
+    rgba(2, 10, 26, 0.34) 65%,
+    transparent 100%
+  );
+}
+
+/* the hint floats over the moving 3D market: give it its own dark pill */
+.reef__hint {
+  justify-self: center;
+  width: fit-content;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(2, 14, 32, 0.62);
+  color: rgba(234, 252, 255, 0.92);
+}
+
+/* ── Small consistency fixes (site-wide check) ─────────────────────────── */
+
+/* Space above the footer: every page ends the same distance from it
+   (page padding + footer margin), instead of 170-250px stacked up */
+:root {
+  --page-end: clamp(36px, 5vw, 56px);
+}
+
+.site-footer {
+  margin-top: clamp(40px, 5vw, 56px);
+}
+
+.pd,
+.shop,
+.registration-page,
+.not-found-page,
+.artisan-detail-page,
+.hm-section--last {
+  padding-bottom: var(--page-end);
+}
+
+/* Product cards: price and arrow sit on the card's bottom edge, level with
+   the cards beside them, whether the name takes one line or two */
+.product-card__link {
+  display: flex;
+  flex-direction: column;
+}
+
+.product-card__body {
+  flex: 1;
+  grid-template-rows: auto auto 1fr;
+}
+
+.product-card__footer {
+  align-self: end;
+}
+
+/* One heading voice: the serif the rest of the site uses for its titles */
+.section-heading__title,
+.artisan-story__main h2,
+.registration-form-card__header h2,
+.not-found-card h1,
+.product-not-found__card h1 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* ── Store entrance: welcome at the doors, doors swing open ─────────────── */
+.store__entrance {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  cursor: pointer;
+  perspective: 1600px;
+}
+
+.store__door {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  grid-row: 1;
+  /* wooden door in the shop's own colour, with two raised panels */
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.035) 0 3px,
+      transparent 3px 22px
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--store-primary) 88%, #fff 12%),
+      color-mix(in srgb, var(--store-primary) 70%, #000 30%)
+    );
+  box-shadow: inset 0 0 0 10px rgba(0, 0, 0, 0.16);
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.store__door--left {
+  grid-column: 1;
+  border-right: 2px solid rgba(0, 0, 0, 0.35);
+  transform-origin: left center;
+}
+
+.store__door--right {
+  grid-column: 2;
+  border-left: 2px solid rgba(255, 255, 255, 0.12);
+  transform-origin: right center;
+}
+
+/* raised panels: one tall above, one short below */
+.store__door::before,
+.store__door::after {
+  position: absolute;
+  right: 14%;
+  left: 14%;
+  border: 2px solid rgba(0, 0, 0, 0.18);
+  border-radius: 10px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14);
+  content: '';
+}
+
+.store__door::before {
+  top: 9%;
+  height: 46%;
+}
+
+.store__door::after {
+  bottom: 9%;
+  height: 26%;
+}
+
+/* brass handles, beside the meeting edges */
+.store__door--left {
+  background-image:
+    radial-gradient(circle at calc(100% - 26px) 58%, #f3d27a 0 7px, #9c7426 8px, transparent 9px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 3px, transparent 3px 22px),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--store-primary) 88%, #fff 12%),
+      color-mix(in srgb, var(--store-primary) 70%, #000 30%)
+    );
+}
+
+.store__door--right {
+  background-image:
+    radial-gradient(circle at 26px 58%, #f3d27a 0 7px, #9c7426 8px, transparent 9px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 3px, transparent 3px 22px),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--store-primary) 88%, #fff 12%),
+      color-mix(in srgb, var(--store-primary) 70%, #000 30%)
+    );
+}
+
+/* the welcome sits across both doors */
+.store__welcome {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-items: center;
+  gap: 4px;
+  width: min(86%, 380px);
+  padding: 46px 26px 24px;
+  border: 3px solid var(--store-accent);
+  border-radius: 24px;
+  background: var(--store-secondary);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    0 0 0 8px rgba(0, 0, 0, 0.12);
+  color: #fff8ee;
+  text-align: center;
+}
+
+/* "BUKA" board hanging on a string above the welcome card */
+.store__open-sign {
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  padding: 6px 16px;
+  border-radius: 8px;
+  background: #3ecf8e;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+  color: #052417;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transform-origin: 50% -26px;
+  translate: -50% 0;
+  animation: store-sign-swing 2.2s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
+.store__open-sign--closed {
+  background: #ff8a7a;
+  color: #2a0a05;
+}
+
+.store__open-sign::before {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  width: 34px;
+  height: 26px;
+  border: 2px solid rgba(255, 248, 238, 0.6);
+  border-bottom: 0;
+  translate: -50% 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  content: '';
+}
+
+@keyframes store-sign-swing {
+  0% { rotate: -18deg; }
+  30% { rotate: 12deg; }
+  55% { rotate: -7deg; }
+  75% { rotate: 3deg; }
+  100% { rotate: 0deg; }
+}
+
+.store__welcome-logo {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  box-shadow:
+    0 0 0 4px var(--store-accent),
+    0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.store__welcome-eyebrow {
+  margin: 4px 0 0;
+  color: var(--store-accent);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.store__welcome-name {
+  margin: 0;
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.1;
+}
+
+.store__welcome-hint {
+  margin: 10px 0 0;
+  color: rgba(255, 248, 238, 0.6);
+  font-size: 0.78rem;
+  animation: store-hint-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes store-hint-pulse {
+  50% { opacity: 0.45; }
+}
+
+/* light sweeping across the room as it opens */
+.store__light {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 244, 214, 0.55) 50%,
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+/* price tags swing as they are hung, then settle at their tilt */
+.store__item:nth-child(odd) {
+  --tag-rest: -2deg;
+}
+
+.store__item:nth-child(even) {
+  --tag-rest: 2deg;
+}
+
+.store__wall[data-entered] .store__tag {
+  animation: store-tag-swing 1.4s cubic-bezier(0.3, 0, 0.3, 1) var(--tag-delay, 0s) backwards;
+}
+
+@keyframes store-tag-swing {
+  0% { transform: rotate(-22deg); }
+  30% { transform: rotate(14deg); }
+  55% { transform: rotate(-8deg); }
+  78% { transform: rotate(3deg); }
+  100% { transform: rotate(var(--tag-rest)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store__wall[data-entered] .store__tag,
+  .store__open-sign,
+  .store__welcome-hint {
+    animation: none;
   }
 }

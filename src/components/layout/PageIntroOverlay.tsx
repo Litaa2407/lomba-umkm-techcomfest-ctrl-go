@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import {
   useCallback,
   useEffect,
@@ -86,20 +86,32 @@ type PageIntroOverlayProps = {
 
 export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
-  const [isVisible, setIsVisible] = useState(true)
-  // Set as the exit starts: the fading intro stops catching clicks
-  const [isLeaving, setIsLeaving] = useState(false)
+  // shown -> leaving (the water drains up, CSS) -> gone (unmounted)
+  const [phase, setPhase] = useState<'shown' | 'leaving' | 'gone'>('shown')
   const fillRef = useRef<HTMLDivElement>(null)
   const labelRef = useRef<HTMLSpanElement>(null)
   const hide = useCallback(() => {
-    setIsLeaving(true)
-    requestAnimationFrame(() => {
-      setIsVisible(false)
-      // The page starts its entrance while the intro fades, so the two read
-      // as one dive instead of a curtain and then an empty page
-      onFinish?.()
-    })
-  }, [onFinish])
+    setPhase((current) => (current === 'shown' ? 'leaving' : current))
+  }, [])
+
+  // The exit runs in CSS on the compositor. The page underneath starts its
+  // entrance a beat later: that start is heavy work (hero, mascot, sea), and
+  // begun together with the exit it would stall the first frames of it
+  useEffect(() => {
+    if (phase !== 'leaving') return
+    const finishTimer = window.setTimeout(
+      () => onFinish?.(),
+      prefersReducedMotion ? 0 : 260,
+    )
+    const goneTimer = window.setTimeout(
+      () => setPhase('gone'),
+      prefersReducedMotion ? 260 : 1200,
+    )
+    return () => {
+      window.clearTimeout(finishTimer)
+      window.clearTimeout(goneTimer)
+    }
+  }, [phase, onFinish, prefersReducedMotion])
 
   useLoadProgress(
     fillRef,
@@ -109,26 +121,20 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
   )
 
   useEffect(() => {
-    if (!isVisible) return
+    if (phase !== 'shown') return
     const { overflow } = document.documentElement.style
     document.documentElement.style.overflow = 'hidden'
     return () => {
       document.documentElement.style.overflow = overflow
     }
-  }, [isVisible])
+  }, [phase])
+
+  if (phase === 'gone') return null
 
   return (
-    <AnimatePresence>
-      {isVisible && (
-        <motion.div
+        <div
           aria-label="Memuat SuroCraft"
-          className={`page-intro${isLeaving ? ' page-intro--leaving' : ''}`}
-          exit={
-            prefersReducedMotion
-              ? { opacity: 0, transition: { duration: 0.2 } }
-              : { opacity: 0, scale: 1.06, transition: { duration: 0.75, ease: [0.4, 0, 0.2, 1] } }
-          }
-          initial={{ opacity: 1 }}
+          className={`page-intro${phase === 'leaving' ? ' page-intro--leaving' : ''}`}
           ref={fillRef}
           role="status"
         >
@@ -155,11 +161,7 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
 
           <IntroSea paused={false} />
 
-          <motion.div
-            className="page-intro__content"
-            exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 1.12 }}
-            transition={{ duration: 0.4, ease }}
-          >
+          <div className="page-intro__content">
             <motion.div
               animate={{ y: 0, opacity: 1, scale: 1 }}
               className="page-intro__orb"
@@ -245,7 +247,7 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
                 Memuat karya pengrajin <span ref={labelRef}>0%</span>
               </span>
             </motion.div>
-          </motion.div>
+          </div>
 
           <svg
             aria-hidden="true"
@@ -263,8 +265,6 @@ export function PageIntroOverlay({ onFinish }: PageIntroOverlayProps) {
           >
             Lewati intro
           </button>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        </div>
   )
 }

@@ -618,6 +618,8 @@ export function CatalogPage() {
           ))}
         </nav>
 
+        {/* the filter bar sticks only while the results are on screen */}
+        <div className="shop-browse">
         <div className="shop-bar">
           <p className="shop-bar__count" aria-live="polite">
             <strong>{filteredProducts.length}</strong>
@@ -874,6 +876,7 @@ export function CatalogPage() {
             </nav>
           )}
         </section>
+        </div>
 
         <Reveal className="shop-cta" data-mascot-topic="catalogCta">
           <div>

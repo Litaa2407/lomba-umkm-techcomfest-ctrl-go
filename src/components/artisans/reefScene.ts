@@ -48,6 +48,7 @@ import {
   type Texture,
 } from 'three'
 import type { ShopTheme } from './shopThemes'
+import { drawFish, SPECIES, type Species } from '../sea/seaLife'
 import { buildEmblem, type EmblemContext } from './props/emblems'
 import { buildDecorations } from './props/decorations'
 
@@ -108,39 +109,33 @@ function canvasTexture(
   return texture
 }
 
-function makeFishGeometry() {
-  const body = new SphereGeometry(1, 10, 7)
-  body.scale(0.12, 0.075, 0.19)
-  body.translate(0, 0, 0.025)
-  const positions = Array.from(body.attributes.position.array)
-  const indices = Array.from(body.index?.array ?? [])
-  const addFin = (
-    a: [number, number, number],
-    b: [number, number, number],
-    c: [number, number, number],
-  ) => {
-    const offset = positions.length / 3
-    positions.push(...a, ...b, ...c)
-    indices.push(offset, offset + 1, offset + 2)
-  }
+// The same fish as the page background (seaLife.ts), drawn once into a
+// strip of swim frames: the tail wave at evenly spaced points of its beat.
+const FISH_FRAMES = 8
+const FISH_FRAME_W = 160
+const FISH_FRAME_H = 80
 
-  addFin([0, 0, -0.13], [0, 0.12, -0.32], [0, 0.025, -0.22])
-  addFin([0, 0, -0.13], [0, 0.025, -0.22], [0, -0.025, -0.22])
-  addFin([0, 0, -0.13], [0, -0.025, -0.22], [0, -0.12, -0.32])
-  addFin([-0.055, 0.055, -0.06], [0, 0.15, -0.1], [0.055, 0.055, -0.03])
-  addFin([-0.045, -0.05, -0.07], [0, -0.12, -0.12], [0.045, -0.05, -0.03])
-  addFin([0.075, 0, 0.03], [0.21, 0.015, -0.04], [0.085, 0.04, -0.08])
-  addFin([-0.075, 0, 0.03], [-0.21, 0.015, -0.04], [-0.085, 0.04, -0.08])
-
-  const geometry = new BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new BufferAttribute(new Float32Array(positions), 3),
-  )
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  body.dispose()
-  return geometry
+function fishSheet(species: Species) {
+  return canvasTexture(FISH_FRAME_W * FISH_FRAMES, FISH_FRAME_H, (context) => {
+    const size = 44
+    for (let frame = 0; frame < FISH_FRAMES; frame += 1) {
+      drawFish(
+        context,
+        FISH_FRAME_W * frame + FISH_FRAME_W * 0.58,
+        FISH_FRAME_H / 2,
+        size,
+        1,
+        0,
+        (frame / FISH_FRAMES) * Math.PI * 2,
+        0.5,
+        species,
+        [12, 70, 120],
+        0,
+        1,
+        0.18,
+      )
+    }
+  })
 }
 
 function glowTexture() {
@@ -256,7 +251,9 @@ export function createReefScene(
     alpha: true,
     powerPreference: high ? 'high-performance' : 'low-power',
   })
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, high ? 1.75 : 1)
+  // Phones have 2-3x screens: drawing at 1x there looks blurry, so the light
+  // scene also starts sharp (up to 2x) and steps down only if it runs slow
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, high ? 1.75 : 2)
   renderer.setPixelRatio(pixelRatio)
   renderer.outputColorSpace = SRGBColorSpace
   renderer.setClearColor(0x000000, 0)
@@ -1450,6 +1447,8 @@ export function createReefScene(
       }
       track(texture)
       texture.colorSpace = SRGBColorSpace
+      // stays crisp when the sign is seen at an angle
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
       const image = texture.image as { width: number; height: number }
       const aspect = image.width / image.height
       // Leave space on the left of the board for the shop emblem.
@@ -1510,35 +1509,44 @@ export function createReefScene(
 
   // ---- Life in the water --------------------------------------------------
   const fishCount = high ? 48 : 18
-  const fishGeometry = track(makeFishGeometry())
-  const fish = new InstancedMesh(
-    fishGeometry,
-    track(
-      new MeshLambertMaterial({
-        color: 0xbfeaf5,
-        emissive: 0x153b4d,
-        side: DoubleSide,
-      }),
-    ),
-    fishCount,
-  )
-  const fishEyes = new InstancedMesh(
-    track(new SphereGeometry(0.018, 6, 4)),
-    track(new MeshBasicMaterial({ color: 0x17313e })),
-    fishCount * 2,
-  )
-  // four loose schools, each on its own loop around the plaza
+  // Sardines, yellowtail fusiliers and trevally, as on the other pages
+  const schoolKinds = [
+    { species: SPECIES.sardine as Species, length: 0.55, beat: 7 },
+    { species: SPECIES.sardine as Species, length: 0.5, beat: 7.5 },
+    { species: SPECIES.fusilier as Species, length: 0.62, beat: 6.5 },
+    { species: SPECIES.trevally as Species, length: 1.1, beat: 4.5 },
+  ]
+  const fishSheets = schoolKinds.map((kind) => {
+    const sheet = track(fishSheet(kind.species))
+    sheet.anisotropy = 4
+    return sheet
+  })
+  // four loose schools, each on its own loop around the plaza. The loops run
+  // behind the ring of stalls: inside the ring the fish crossed right in
+  // front of the camera and hid the shop logos.
   const fishPaths = Array.from({ length: fishCount }, (_, index) => {
     const school = index % 4
     return {
-      radius: radius - 5 + school * 2.2 + hash(index + 100) * 1.5,
-      height: 3 + school * 0.9 + hash(index + 101) * 0.8,
+      radius: radius + 3 + school * 1.6 + hash(index + 100) * 1.5,
+      height: 3.4 + school * 0.75 + hash(index + 101) * 0.8,
       speed: (0.06 + school * 0.015) * (school % 2 ? -1 : 1),
       offset: school * 1.7 + hash(index + 103) * 0.5,
       wobble: hash(index + 104) * TAU,
     }
   })
-  world.add(fish, fishEyes)
+  const fish = fishPaths.map((_, index) => {
+    const school = index % 4
+    // own copy of the strip, so each fish can show its own frame
+    const map = track(fishSheets[school].clone())
+    map.repeat.set(1 / FISH_FRAMES, 1)
+    const sprite = new Sprite(
+      track(new SpriteMaterial({ map, alphaTest: 0.3, fog: true })),
+    )
+    const length = schoolKinds[school].length * (0.9 + hash(index + 105) * 0.25)
+    sprite.scale.set(length * 1.55, length * 0.775, 1)
+    world.add(sprite)
+    return { sprite, map, beat: schoolKinds[school].beat }
+  })
 
   const shark = new Mesh(
     track(new PlaneGeometry(9, 3.5)),
@@ -1623,8 +1631,8 @@ export function createReefScene(
   const parallax = new Vector2()
   const raycaster = new Raycaster()
   const labelPoint = new Vector3()
-  const fishEyePoint = new Vector3()
-  const fishEyeDummy = new Object3D()
+  const fishHere = new Vector3()
+  const fishAhead = new Vector3()
 
   const isVisibleStall = (index: number) =>
     !visibleIds || visibleIds.has(stalls[index].id)
@@ -1855,17 +1863,19 @@ export function createReefScene(
     last = now
     elapsed += reducedMotion ? 0 : dt
 
-    // Adaptive quality: if the first second runs slow, render fewer pixels
+    // Adaptive quality: while a second of frames runs slow, render fewer
+    // pixels, half a step at a time (2 → 1.5 → 1), then stop measuring
     if (frameTimes.length < 60) {
       frameTimes.push(dt)
       if (frameTimes.length === 60) {
         const median = [...frameTimes].sort((a, b) => a - b)[30]
         if (median > 1 / 40 && pixelRatio > 1) {
-          pixelRatio = 1
-          renderer.setPixelRatio(1)
+          pixelRatio = Math.max(1, pixelRatio - 0.5)
+          renderer.setPixelRatio(pixelRatio)
           renderer.setSize(width, height, false)
+          if (pixelRatio > 1) frameTimes.length = 0
         }
-        if (median > 1 / 28) {
+        if (median > 1 / 28 && pixelRatio === 1) {
           particles.visible = false
           if (caustics) caustics.visible = false
         }
@@ -1970,34 +1980,31 @@ export function createReefScene(
     })
     kelp.instanceMatrix.needsUpdate = true
 
+    world.updateMatrixWorld()
     fishPaths.forEach((path, index) => {
       const t = elapsed * path.speed + path.offset
       const y = path.height + Math.sin(elapsed * 0.9 + path.wobble) * 0.3
-      dummy.position.set(Math.sin(t) * path.radius, y, Math.cos(t) * path.radius)
+      const { sprite, map, beat } = fish[index]
+      sprite.position.set(Math.sin(t) * path.radius, y, Math.cos(t) * path.radius)
+      // face the way it swims across the screen (the strip faces right)
       const ahead = t + 0.05 * Math.sign(path.speed)
-      dummy.lookAt(
-        Math.sin(ahead) * path.radius,
-        y,
-        Math.cos(ahead) * path.radius,
-      )
-      dummy.scale.setScalar(1)
-      dummy.updateMatrix()
-      fish.setMatrixAt(index, dummy.matrix)
-      for (const side of [-1, 1]) {
-        fishEyePoint
-          .set(side * 0.065, 0.028, 0.12)
-          .applyQuaternion(dummy.quaternion)
-          .add(dummy.position)
-        fishEyeDummy.position.copy(fishEyePoint)
-        fishEyeDummy.updateMatrix()
-        fishEyes.setMatrixAt(
-          index * 2 + (side === -1 ? 0 : 1),
-          fishEyeDummy.matrix,
-        )
+      fishHere.copy(sprite.position).applyMatrix4(world.matrixWorld).project(camera)
+      fishAhead
+        .set(Math.sin(ahead) * path.radius, y, Math.cos(ahead) * path.radius)
+        .applyMatrix4(world.matrixWorld)
+        .project(camera)
+      const frame =
+        Math.floor(
+          ((elapsed * beat + path.wobble) / TAU) * FISH_FRAMES,
+        ) % FISH_FRAMES
+      if (fishAhead.x >= fishHere.x) {
+        map.repeat.x = 1 / FISH_FRAMES
+        map.offset.x = frame / FISH_FRAMES
+      } else {
+        map.repeat.x = -1 / FISH_FRAMES
+        map.offset.x = (frame + 1) / FISH_FRAMES
       }
     })
-    fish.instanceMatrix.needsUpdate = true
-    fishEyes.instanceMatrix.needsUpdate = true
 
     // Sura circles far beyond the stalls, its profile always to the viewer
     const sharkAngle = elapsed * 0.035 + 2
@@ -2088,7 +2095,6 @@ export function createReefScene(
       boulders.dispose()
       corals.dispose()
       kelp.dispose()
-      fish.dispose()
       disposables.forEach((item) => item.dispose())
       renderer.dispose()
       renderer.forceContextLoss()

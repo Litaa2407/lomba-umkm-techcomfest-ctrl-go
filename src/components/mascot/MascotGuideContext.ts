@@ -96,10 +96,6 @@ export const mascotTopics = {
     'Dukunganmu membantu usaha kreatif lokal tumbuh.',
     'Beli langsung dari pembuatnya berarti hasilnya untuk mereka.',
   ],
-  aboutFuture: [
-    'Masih banyak rencana: foto proses, wawancara, sampai rute wisata.',
-    'Yang di kolom "Sekarang" sudah bisa kamu coba hari ini.',
-  ],
   aboutClosing: [
     'Sudah sampai dasar laut! Mau ikut menyelam?',
     'Mulai dari katalog, atau daftarkan usahamu.',
