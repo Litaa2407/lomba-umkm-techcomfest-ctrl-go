@@ -324,6 +324,9 @@ function ProductEditor({
   onDone: () => void
 }) {
   const [photos, setPhotos] = useState(product?.photos ?? [])
+  const [descriptionLength, setDescriptionLength] = useState(
+    product?.description.length ?? 0,
+  )
   const [error, setError] = useState('')
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -385,15 +388,29 @@ function ProductEditor({
           Deskripsi *
         </label>
         <textarea
+          aria-describedby="product-description-count"
           className="field__input registration-form__textarea"
           defaultValue={product?.description}
           id="product-description"
-          maxLength={400}
+          maxLength={200}
           minLength={20}
           name="description"
+          onChange={(event) => setDescriptionLength(event.target.value.length)}
           required
           rows={3}
         />
+        <div className="story-meter">
+          <span className="registration-form__hint">
+            Minimal 20 karakter.
+          </span>
+          <span
+            aria-live="polite"
+            className="story-meter__count"
+            id="product-description-count"
+          >
+            {descriptionLength}/200
+          </span>
+        </div>
       </div>
       <PhotoPicker
         hint="Foto pertama jadi sampul di katalog."

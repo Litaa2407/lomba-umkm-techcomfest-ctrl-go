@@ -150,17 +150,35 @@ export function SellerDashboardPage() {
   return (
     <DashboardShell
       account={session}
+      actions={
+        <Button
+          href={adminWhatsAppUrl(
+            shop
+              ? `Halo Admin SuroCraft, saya ${session.name}, pemilik toko ${shop.name} (ID ${shop.id}). Saya ingin menghubungi admin terkait toko saya.`
+              : `Halo Admin SuroCraft, saya ${session.name}, penjual SuroCraft. Saya ingin bertanya mengenai pendaftaran toko.`,
+          )}
+          rel="noopener noreferrer"
+          size="sm"
+          target="_blank"
+          variant="outline"
+        >
+          <Icon name="chat" />
+          Chat admin
+        </Button>
+      }
       active={tab}
       area="Dasbor penjual"
       eyebrow={shop?.name || undefined}
       nav={nav}
       sideLinks={
-        live ? (
-          <Link className="dash-side__link" to={`/pengrajin/${shop.slug}`}>
-            <Icon name="store" />
-            Lihat tokoku
-          </Link>
-        ) : undefined
+        <>
+          {live && (
+            <Link className="dash-side__link" to={`/pengrajin/${shop.slug}`}>
+              <Icon name="store" />
+              Lihat tokoku
+            </Link>
+          )}
+        </>
       }
       status={STATUS[status]}
       title={title}
@@ -198,13 +216,13 @@ export function SellerDashboardPage() {
           </p>
           <Button
             href={adminWhatsAppUrl(
-              `Halo admin SuroCraft, saya ingin menanyakan status pengajuan toko "${shop.name}" (ID ${shop.id}).`,
+              `Halo Admin SuroCraft, saya ingin mengabarkan bahwa UMKM dengan ID ${shop.id} dan nama toko ${shop.name} telah mendaftarkan UMKM. Mohon izin untuk menyetujui atau mengonfirmasi toko saya. Terima kasih.`,
             )}
             rel="noopener noreferrer"
             target="_blank"
             variant="outline"
           >
-            Tanya admin via WhatsApp
+            Konfirmasi lewat WhatsApp
           </Button>
           <p className="dash-hint">
             Mode demo: keluar, lalu masuk sebagai {DEMO_ACCOUNTS.admin.email}{' '}

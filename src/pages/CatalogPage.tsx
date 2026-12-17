@@ -26,14 +26,16 @@ import { scrollToY } from '../components/layout/smoothScroll'
 import { Container } from '../components/ui/Container'
 import { Dropdown, type DropdownOption } from '../components/ui/Dropdown'
 import { Reveal } from '../components/ui/Reveal'
+import { visibleCatalogProducts } from '../demo/catalogSync'
 import {
   craftCategories,
   formatRupiah,
-  products,
   type CraftCategory,
   type CraftProduct,
 } from '../data/products'
 import { Tone } from '../components/ui/Tone'
+
+const products = visibleCatalogProducts()
 
 const categoryLook: Record<CraftCategory, { image: string; tint: string }> = {
   Batik: { image: batikImage, tint: '#f2967a' },

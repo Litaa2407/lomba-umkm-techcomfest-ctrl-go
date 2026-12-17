@@ -4,10 +4,17 @@ import { DashboardShell, Icon } from '../components/demo/DashboardShell'
 import { adminNav } from '../demo/adminNav'
 import { DemoNotice, ReasonAction } from '../components/demo/DemoNotice'
 import { Button } from '../components/ui/Button'
-import { formatRupiah } from '../data/products'
+import {
+  artisans,
+  craftCategories,
+  formatRupiah,
+  products,
+} from '../data/products'
 import { photoUrl } from '../demo/photos'
 import {
   decideChange,
+  setCatalogProductRemoved,
+  setCatalogShopActive,
   setProductRemoved,
   setShopActive,
   useDemo,
@@ -55,6 +62,7 @@ export function AdminPage() {
   const tab: Tab =
     requested && TABS.includes(requested) ? requested : 'pengajuan'
   const [error, setError] = useState('')
+  const [productCategory, setProductCategory] = useState('')
 
   if (!session) return <Navigate replace to="/masuk?next=/admin" />
   if (session.role !== 'admin') return <Navigate replace to="/dasbor" />
@@ -76,19 +84,97 @@ export function AdminPage() {
     ['approved', 'deactivated', 'needs_fix', 'rejected'].includes(shop.status),
   )
   const shopById = new Map(state.shops.map((shop) => [shop.id, shop]))
-  const recentProducts = [...state.products].sort(
-    (a, b) => b.updatedAt - a.updatedAt,
+  const inactiveCatalogShops = new Set(
+    state.catalogOverrides?.inactiveShopIds ?? [],
+  )
+  const removedCatalogProducts = new Set(
+    state.catalogOverrides?.removedProductIds ?? [],
   )
   const accountName = (id: string) =>
     state.accounts.find((account) => account.id === id)?.name ?? '—'
+  const catalogProducts = products
+    .filter((product) => !product.artisan.isDemo)
+    .map((product) => ({
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      price: product.price,
+      photos: product.images.map((image) => image.src),
+      status: removedCatalogProducts.has(product.id)
+        ? ('removed' as const)
+        : ('visible' as const),
+      removedReason: state.catalogOverrides?.productReasons[product.id],
+      shopInactive: inactiveCatalogShops.has(product.artisan.id),
+      createdAt: 0,
+      shopName: product.artisan.name,
+      source: 'catalog' as const,
+      href: `/kerajinan/${product.id}`,
+    }))
+  const recentProducts = [
+    ...catalogProducts,
+    ...state.products.map((product) => ({
+      ...product,
+      category: shopById.get(product.shopId)?.category ?? '',
+      shopName: shopById.get(product.shopId)?.name ?? '—',
+      shopInactive: false,
+      source: 'seller' as const,
+    })),
+  ].sort((a, b) => b.createdAt - a.createdAt)
+  const allShops = [
+    ...artisans
+      .filter((artisan) => !artisan.isDemo)
+      .map((artisan) => ({
+        id: artisan.id,
+        slug: artisan.id,
+        name: artisan.name,
+        category: artisan.specialty,
+        neighborhood: artisan.neighborhood,
+        status: inactiveCatalogShops.has(artisan.id)
+          ? ('deactivated' as const)
+          : ('approved' as const),
+        logo: artisan.logo,
+        deactivateReason: state.catalogOverrides?.shopReasons[artisan.id],
+        ownerName: 'Katalog SuroCraft',
+        productCount: catalogProducts.filter(
+          (product) => product.shopName === artisan.name,
+        ).length,
+        source: 'catalog' as const,
+        href: `/pengrajin/${artisan.id}`,
+        createdAt: 0,
+      })),
+    ...liveShops
+      .filter((shop) => !shop.isSample)
+      .map((shop) => ({
+        id: shop.id,
+        slug: shop.slug,
+        name: shop.name,
+        category: shop.category,
+        neighborhood: shop.neighborhood,
+        status: shop.status,
+        logo: photoUrl(shop.logo),
+        ownerName: accountName(shop.ownerId),
+        productCount: state.products.filter((p) => p.shopId === shop.id).length,
+        deactivateReason: shop.deactivateReason,
+        source: 'seller' as const,
+        createdAt: shop.createdAt,
+      })),
+  ].sort((a, b) => b.createdAt - a.createdAt)
 
-  const activeShops = state.shops.filter((shop) => shop.status === 'approved')
-  const liveProducts = state.products.filter(
-    (product) => product.status === 'visible',
-  )
-  const removedProducts = state.products.filter(
-    (product) => product.status === 'removed',
-  )
+  const activeCatalogShops = artisans.filter(
+    (artisan) => !artisan.isDemo && !inactiveCatalogShops.has(artisan.id),
+  ).length
+  const activeShops =
+    state.shops.filter(
+      (shop) => shop.status === 'approved' && !shop.isSample,
+    ).length + activeCatalogShops
+  const liveProducts =
+    state.products.filter((product) => product.status === 'visible').length +
+    catalogProducts.filter(
+      (product) => product.status === 'visible' && !product.shopInactive,
+    ).length
+  const removedProducts =
+    state.products.filter((product) => product.status === 'removed').length +
+    catalogProducts.filter((product) => product.status === 'removed').length
 
   return (
     <DashboardShell
@@ -126,16 +212,16 @@ export function AdminPage() {
             </div>
             <div className="dash-stat" data-tone="ok">
               <Icon name="store" />
-              <strong>{activeShops.length}</strong>
+              <strong>{activeShops}</strong>
               <span>toko aktif</span>
             </div>
             <div className="dash-stat">
               <Icon name="box" />
-              <strong>{liveProducts.length}</strong>
+              <strong>{liveProducts}</strong>
               <span>
                 produk tayang
-                {removedProducts.length
-                  ? ` · ${removedProducts.length} diturunkan`
+                {removedProducts
+                  ? ` · ${removedProducts} diturunkan`
                   : ''}
               </span>
             </div>
@@ -184,7 +270,16 @@ export function AdminPage() {
       {tab === 'perubahan' && (
         <div className="dash-surface dash-panel">
           {changes.length === 0 && (
-            <p className="dash-empty">Tidak ada permintaan perubahan data.</p>
+            <>
+              <p className="dash-empty">
+                Tidak ada permintaan perubahan data.
+              </p>
+              <p className="registration-form__hint">
+                Daftar ini terisi setelah penjual mengajukan perubahan data toko
+                melalui dasbor penjual &gt; Profil toko. Belum ada permintaan
+                yang masuk dari penjual saat ini.
+              </p>
+            </>
           )}
           {changes.map((shop) => (
             <article className="change-card" key={shop.id}>
@@ -247,15 +342,39 @@ export function AdminPage() {
           <p className="registration-form__hint">
             Produk tayang tanpa menunggu admin. Pantau yang baru masuk dan
             turunkan bila melanggar (barang palsu, bukan kerajinan, harga
-            menipu).
+            menipu). Produk terbaru dari penjual ditampilkan lebih dahulu.
           </p>
-          {recentProducts.length === 0 && (
-            <p className="dash-empty">Belum ada produk dari penjual.</p>
+          <div className="field">
+            <label className="field__label" htmlFor="admin-product-category">
+              Kategori
+            </label>
+            <select
+              className="field__input"
+              id="admin-product-category"
+              onChange={(event) => setProductCategory(event.target.value)}
+              value={productCategory}
+            >
+              <option value="">Semua kategori</option>
+              {craftCategories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </div>
+          {recentProducts.filter(
+            (product) =>
+              !productCategory || product.category === productCategory,
+          ).length === 0 && (
+            <p className="dash-empty">Belum ada produk pada kategori ini.</p>
           )}
           <ul className="dash-list">
-            {recentProducts.map((product) => {
-              const shop = shopById.get(product.shopId)
-              return (
+            {recentProducts
+              .filter(
+                (product) =>
+                  !productCategory || product.category === productCategory,
+              )
+              .map((product) => (
                 <li
                   className="dash-item"
                   data-status={product.status}
@@ -264,13 +383,17 @@ export function AdminPage() {
                   <img
                     alt=""
                     className="dash-item__thumb"
-                    src={photoUrl(product.photos[0])}
+                    src={
+                      product.source === 'catalog'
+                        ? product.photos[0]
+                        : photoUrl(product.photos[0])
+                    }
                   />
                   <div className="dash-item__body">
                     <strong>{product.name}</strong>
                     <span>
-                      {formatRupiah(product.price)} · {shop?.name ?? '—'} ·{' '}
-                      {formatDate(product.updatedAt)}
+                      {product.category || '—'} · {formatRupiah(product.price)} ·{' '}
+                      {product.shopName} · {formatDate(product.createdAt || undefined)}
                     </span>
                     {product.status === 'removed' && (
                       <span className="dash-item__reason">
@@ -280,9 +403,56 @@ export function AdminPage() {
                     {product.status === 'hidden' && (
                       <span>Disembunyikan penjual</span>
                     )}
+                    {product.shopInactive && (
+                      <span className="dash-item__reason">
+                        Toko dinonaktifkan admin
+                      </span>
+                    )}
                   </div>
                   <div className="dash-item__actions">
-                    {product.status === 'removed' ? (
+                    {product.source === 'catalog' ? (
+                      <>
+                        {!product.shopInactive &&
+                          product.status !== 'removed' && (
+                            <Link className="dash-action" to={product.href}>
+                              Lihat
+                            </Link>
+                          )}
+                        {product.status === 'removed' ? (
+                          <button
+                            className="dash-action"
+                            onClick={() =>
+                              run(() =>
+                                setCatalogProductRemoved(
+                                  product.id,
+                                  product.name,
+                                  false,
+                                ),
+                              )
+                            }
+                            type="button"
+                          >
+                            Pulihkan
+                          </button>
+                        ) : (
+                          <ReasonAction
+                            confirmLabel="Turunkan"
+                            label="Turunkan"
+                            onConfirm={(reason) =>
+                              run(() =>
+                                setCatalogProductRemoved(
+                                  product.id,
+                                  product.name,
+                                  true,
+                                  reason,
+                                ),
+                              )
+                            }
+                            placeholder="Alasan untuk menurunkan produk"
+                          />
+                        )}
+                      </>
+                    ) : product.status === 'removed' ? (
                       <button
                         className="dash-action"
                         onClick={() =>
@@ -304,19 +474,18 @@ export function AdminPage() {
                     )}
                   </div>
                 </li>
-              )
-            })}
+              ))}
           </ul>
         </div>
       )}
 
       {tab === 'toko' && (
         <div className="dash-surface dash-panel">
-          {liveShops.length === 0 && (
-            <p className="dash-empty">Belum ada toko yang diputuskan.</p>
+          {allShops.length === 0 && (
+            <p className="dash-empty">Belum ada toko yang terdaftar.</p>
           )}
           <ul className="dash-list">
-            {liveShops.map((shop) => (
+            {allShops.map((shop) => (
               <li className="dash-item" data-status={shop.status} key={shop.id}>
                 <img
                   alt=""
@@ -326,18 +495,61 @@ export function AdminPage() {
                 <div className="dash-item__body">
                   <strong>{shop.name}</strong>
                   <span>
-                    {SHOP_STATUS[shop.status]} · {accountName(shop.ownerId)} ·{' '}
-                    {state.products.filter((p) => p.shopId === shop.id).length}{' '}
+                    {SHOP_STATUS[shop.status]} · {shop.category} · Kec.{' '}
+                    {shop.neighborhood} · {shop.ownerName} · {shop.productCount}{' '}
                     produk
                   </span>
-                  {shop.status === 'deactivated' && (
+                  {'deactivateReason' in shop &&
+                    shop.status === 'deactivated' && (
                     <span className="dash-item__reason">
                       Alasan: {shop.deactivateReason}
                     </span>
                   )}
                 </div>
                 <div className="dash-item__actions">
-                  {shop.status === 'approved' && (
+                  {shop.source === 'catalog' && (
+                    <>
+                      {shop.status === 'approved' && (
+                        <Link className="dash-action" to={shop.href}>
+                          Lihat
+                        </Link>
+                      )}
+                      {shop.status === 'approved' ? (
+                        <ReasonAction
+                          confirmLabel="Nonaktifkan"
+                          label="Nonaktifkan"
+                          onConfirm={(reason) =>
+                            run(() =>
+                              setCatalogShopActive(
+                                shop.id,
+                                shop.name,
+                                false,
+                                reason,
+                              ),
+                            )
+                          }
+                          placeholder="Alasan untuk menonaktifkan toko"
+                        />
+                      ) : (
+                        <button
+                          className="dash-action dash-action--ok"
+                          onClick={() =>
+                            run(() =>
+                              setCatalogShopActive(
+                                shop.id,
+                                shop.name,
+                                true,
+                              ),
+                            )
+                          }
+                          type="button"
+                        >
+                          Aktifkan lagi
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {shop.source === 'seller' && shop.status === 'approved' && (
                     <>
                       <Link
                         className="dash-action"
@@ -355,7 +567,8 @@ export function AdminPage() {
                       />
                     </>
                   )}
-                  {shop.status === 'deactivated' && (
+                  {shop.source === 'seller' &&
+                    shop.status === 'deactivated' && (
                     <button
                       className="dash-action dash-action--ok"
                       onClick={() => run(() => setShopActive(shop.id, true))}

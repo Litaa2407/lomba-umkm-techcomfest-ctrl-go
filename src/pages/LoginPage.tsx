@@ -6,7 +6,21 @@ import { Card } from '../components/ui/Card'
 import { Container } from '../components/ui/Container'
 import { Input } from '../components/ui/Input'
 import { SectionHeading } from '../components/ui/SectionHeading'
-import { DEMO_ACCOUNTS, signIn, useSession } from '../demo/store'
+import {
+  accountByEmail,
+  activateSellerSession,
+  DEMO_ACCOUNTS,
+  signIn,
+  useSession,
+  verifyLocalSellerPassword,
+} from '../demo/store'
+import {
+  firebaseAuthErrorMessage,
+  isFirebaseAuthError,
+  registerSellerWithFirebase,
+  signInSellerWithFirebase,
+} from '../demo/firebaseAuth'
+import { isFirebaseAuthConfigured } from '../demo/firebase'
 
 // Sellers and admins use the same door; the account decides where it leads
 export function LoginPage() {
@@ -16,6 +30,7 @@ export function LoginPage() {
   const [error, setError] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
   const next = params.get('next')
 
   const home = (role: 'seller' | 'admin') =>
@@ -27,14 +42,55 @@ export function LoginPage() {
 
   if (session) return <Navigate replace to={home(session.role)} />
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const account = signIn(email, password)
-    if (!account) {
-      setError('Email atau kata sandi salah.')
-      return
+    setBusy(true)
+    setError('')
+    try {
+      const localAccount = accountByEmail(email)
+      if (
+        !isFirebaseAuthConfigured ||
+        localAccount?.role === 'admin' ||
+        localAccount?.id === 'seller-demo'
+      ) {
+        const account = signIn(email, password)
+        if (!account) {
+          setError('Email atau kata sandi salah.')
+          return
+        }
+        navigate(home(account.role), { replace: true })
+        return
+      }
+
+      if (localAccount?.role !== 'seller') {
+        setError('Akun penjual tidak ditemukan di perangkat ini.')
+        return
+      }
+
+      try {
+        await signInSellerWithFirebase(email, password)
+      } catch (problem) {
+        if (
+          !isFirebaseAuthError(problem, 'auth/user-not-found') ||
+          !verifyLocalSellerPassword(email, password)
+        ) {
+          setError(firebaseAuthErrorMessage(problem))
+          return
+        }
+        await registerSellerWithFirebase(email, password)
+      }
+
+      const account = activateSellerSession(email)
+      if (!account) {
+        setError('Profil penjual lokal tidak ditemukan. Silakan daftar kembali.')
+        return
+      }
+      navigate(home(account.role), { replace: true })
+    } catch (problem) {
+      setError(firebaseAuthErrorMessage(problem))
+    } finally {
+      setBusy(false)
     }
-    navigate(home(account.role), { replace: true })
   }
 
   function fill(kind: keyof typeof DEMO_ACCOUNTS) {
@@ -78,11 +134,19 @@ export function LoginPage() {
                 type="password"
                 value={password}
               />
-              <Button className="registration-form__submit" size="lg" type="submit">
-                Masuk
+              <Button
+                className="registration-form__submit"
+                disabled={busy}
+                size="lg"
+                type="submit"
+              >
+                {busy ? 'Memeriksa…' : 'Masuk'}
               </Button>
               <p className="account-card__switch">
                 Belum punya akun penjual? <Link to="/daftar">Daftar di sini</Link>
+              </p>
+              <p className="account-card__switch">
+                <Link to="/lupa-password">Lupa kata sandi?</Link>
               </p>
             </form>
 

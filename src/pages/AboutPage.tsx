@@ -4,9 +4,15 @@ import kotaLama from '../assets/Kota Lama Surabaya.jpg'
 import mascot from '../assets/maskot-surocraft.webp'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
-import { artisans, craftCategories, products } from '../data/products'
+import { craftCategories } from '../data/products'
+import {
+  visibleCatalogArtisans,
+  visibleCatalogProducts,
+} from '../demo/catalogSync'
 import { Tone } from '../components/ui/Tone'
 
+const artisans = visibleCatalogArtisans()
+const products = visibleCatalogProducts()
 const neighborhoods = new Set(artisans.map((artisan) => artisan.neighborhood))
 
 const stats = [

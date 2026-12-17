@@ -95,7 +95,6 @@ export const SHOP_NOTE_FIELDS = {
   story: 'Cerita usaha',
   address: 'Alamat',
   mapsUrl: 'Tautan Google Maps',
-  hours: 'Jadwal buka',
   whatsapp: 'Nomor WhatsApp',
   proofPhotos: 'Foto tempat usaha',
   samples: 'Contoh produk',
@@ -135,6 +134,12 @@ export type DemoState = {
   products: Product[]
   log: LogEntry[]
   sessionId: string | null
+  catalogOverrides?: {
+    inactiveShopIds: string[]
+    removedProductIds: string[]
+    shopReasons: Record<string, string>
+    productReasons: Record<string, string>
+  }
   // goes up whenever something the public catalog shows changes
   catalogStamp: number
 }

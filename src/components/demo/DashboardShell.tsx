@@ -1,7 +1,11 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import suroCraftLogo from '../../assets/logo-surocraft.webp'
-import { signOut } from '../../demo/store'
+import { signOut as signOutDemo } from '../../demo/store'
+import {
+  firebaseAuthErrorMessage,
+  signOutFromFirebase,
+} from '../../demo/firebaseAuth'
 
 const ICONS = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -17,6 +21,7 @@ const ICONS = {
   exit: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   globe:
     'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18',
+  chat: 'M4 5h16v12H9l-5 4zM8 9h8M8 13h5',
 } as const
 
 export type IconName = keyof typeof ICONS
@@ -72,11 +77,17 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const navigate = useNavigate()
+  const [logoutError, setLogoutError] = useState('')
   const initial = account.name.trim().charAt(0).toUpperCase() || '?'
 
-  function leave() {
-    signOut()
-    navigate('/')
+  async function leave() {
+    try {
+      await signOutFromFirebase()
+      signOutDemo()
+      navigate('/')
+    } catch (problem) {
+      setLogoutError(firebaseAuthErrorMessage(problem))
+    }
   }
 
   return (
@@ -141,6 +152,11 @@ export function DashboardShell({
               <span>{account.email}</span>
             </span>
           </div>
+          {logoutError && (
+            <p className="field__error" role="alert">
+              {logoutError}
+            </p>
+          )}
           <button className="dash-side__exit" onClick={leave} type="button">
             <Icon name="exit" />
             Keluar

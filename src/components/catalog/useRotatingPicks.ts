@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   craftCategories,
-  products,
   type CraftProduct,
 } from '../../data/products'
+import { visibleCatalogProducts } from '../../demo/catalogSync'
+
+const products = visibleCatalogProducts()
 
 // Every product, dealt out one category at a time (batik, anyaman, keramik,
 // …), so two cards side by side rarely show the same kind of craft

@@ -78,6 +78,42 @@ export function syncCatalog() {
   }
 }
 
+export function visibleCatalogArtisans() {
+  const state = getDemoState()
+  const inactive = new Set(state.catalogOverrides?.inactiveShopIds ?? [])
+  return artisans.filter((artisan) => {
+    if (inactive.has(artisan.id)) return false
+    if (!artisan.isDemo) return true
+    return state.shops.some(
+      (shop) => shop.slug === artisan.id && shop.status === 'approved',
+    )
+  })
+}
+
+export function visibleCatalogProducts() {
+  const state = getDemoState()
+  const overrides = state.catalogOverrides
+  const inactiveShops = new Set(overrides?.inactiveShopIds ?? [])
+  const removedProducts = new Set(overrides?.removedProductIds ?? [])
+  return products.filter((product) => {
+    if (!product.artisan.isDemo) {
+      return (
+        !inactiveShops.has(product.artisan.id) &&
+        !removedProducts.has(product.id)
+      )
+    }
+
+    const shop = state.shops.find(
+      (entry) => entry.slug === product.artisan.id,
+    )
+    if (!shop || shop.status !== 'approved') return false
+    const sellerProduct = state.products.find(
+      (entry) => `${shop.slug}-${entry.id}` === product.id,
+    )
+    return sellerProduct?.status === 'visible'
+  })
+}
+
 // Something the catalog shows changed since this page was loaded
 export const catalogIsStale = () => getDemoState().catalogStamp !== stamp
 

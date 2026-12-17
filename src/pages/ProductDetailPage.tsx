@@ -26,11 +26,12 @@ import { StoreVisitCard } from '../components/artisans/StoreVisitCard'
 import { craftProcesses } from '../data/artisanStories'
 import {
   formatRupiah,
-  products,
   type CraftCategory,
   type CraftProduct,
 } from '../data/products'
+import { visibleCatalogProducts } from '../demo/catalogSync'
 
+const products = visibleCatalogProducts()
 const categoryTint: Record<CraftCategory, string> = {
   Batik: '#f2967a',
   Anyaman: '#e8c46a',

@@ -19,13 +19,15 @@ import woodImage from '../../assets/handmade-kayu.jpg'
 import ceramicImage from '../../assets/handmade-keramik.jpg'
 import cityPhoto from '../../assets/hero-surabaya.jpg'
 import {
-  artisans,
   craftCategories,
   formatRupiah,
-  products,
   type CraftCategory,
   type CraftProduct,
 } from '../../data/products'
+import {
+  visibleCatalogArtisans,
+  visibleCatalogProducts,
+} from '../../demo/catalogSync'
 import { useRotatingPicks } from '../catalog/useRotatingPicks'
 import { Container } from '../ui/Container'
 import { Reveal } from '../ui/Reveal'
@@ -34,6 +36,8 @@ import { TypewriterHeadline } from './TypewriterHeadline'
 import { scrollToY } from '../layout/smoothScroll'
 import { Tone } from '../ui/Tone'
 
+const artisans = visibleCatalogArtisans()
+const products = visibleCatalogProducts()
 const heroEase = [0.2, 0.8, 0.2, 1] as const
 
 // The three polaroids beside the hero: the frames stay, and one at a time

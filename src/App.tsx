@@ -44,6 +44,13 @@ const router = createBrowserRouter([
         }),
       },
       {
+        path: 'lupa-password',
+        lazy: async () => ({
+          Component: (await import('./pages/ForgotPasswordPage'))
+            .ForgotPasswordPage,
+        }),
+      },
+      {
         path: 'dasbor',
         lazy: async () => ({
           Component: (await import('./pages/SellerDashboardPage')).SellerDashboardPage,

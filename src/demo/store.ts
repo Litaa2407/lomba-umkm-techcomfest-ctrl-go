@@ -51,6 +51,14 @@ function slugify(text: string) {
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase()
 
+export function accountByEmail(email: string) {
+  return (
+    state.accounts.find(
+      (account) => account.email === normalizeEmail(email),
+    ) ?? null
+  )
+}
+
 export const defaultHours = (): HoursGroup[] => [
   {
     id: 0,
@@ -137,6 +145,12 @@ function seed(): DemoState {
     products: [],
     log: [],
     sessionId: null,
+    catalogOverrides: {
+      inactiveShopIds: [],
+      removedProductIds: [],
+      shopReasons: {},
+      productReasons: {},
+    },
     catalogStamp: 0,
   }
 }
@@ -148,7 +162,15 @@ function read(): DemoState {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState
-      if (parsed.version === VERSION) return parsed
+      if (parsed.version === VERSION) {
+        parsed.catalogOverrides = {
+          inactiveShopIds: parsed.catalogOverrides?.inactiveShopIds ?? [],
+          removedProductIds: parsed.catalogOverrides?.removedProductIds ?? [],
+          shopReasons: parsed.catalogOverrides?.shopReasons ?? {},
+          productReasons: parsed.catalogOverrides?.productReasons ?? {},
+        }
+        return parsed
+      }
     }
   } catch {
     // unreadable: start over below
@@ -234,10 +256,27 @@ export function registerSeller(name: string, email: string, password: string) {
 }
 
 export function signIn(email: string, password: string) {
-  const account = state.accounts.find(
-    (entry) => entry.email === normalizeEmail(email) && entry.passwordHash,
-  )
+  const account = accountByEmail(email)
   if (!account || account.passwordHash !== hashPassword(password)) return null
+  commit((draft) => {
+    draft.sessionId = account.id
+  })
+  return account
+}
+
+export function verifyLocalSellerPassword(email: string, password: string) {
+  const account = accountByEmail(email)
+  return Boolean(
+    account &&
+      account.role === 'seller' &&
+      account.passwordHash &&
+      account.passwordHash === hashPassword(password),
+  )
+}
+
+export function activateSellerSession(email: string) {
+  const account = accountByEmail(email)
+  if (!account || account.role !== 'seller') return null
   commit((draft) => {
     draft.sessionId = account.id
   })
@@ -474,6 +513,18 @@ const findShop = (draft: DemoState, shopId: string) => {
   return shop
 }
 
+function catalogOverridesOf(draft: DemoState) {
+  if (!draft.catalogOverrides) {
+    draft.catalogOverrides = {
+      inactiveShopIds: [],
+      removedProductIds: [],
+      shopReasons: {},
+      productReasons: {},
+    }
+  }
+  return draft.catalogOverrides
+}
+
 function uniqueSlug(draft: DemoState, name: string, reserved: string[]) {
   const base = slugify(name) || 'toko'
   let slug = base
@@ -560,6 +611,48 @@ export function setShopActive(shopId: string, active: boolean, reason = '') {
       const shop = findShop(draft, shopId)
       shop.status = active ? 'approved' : 'deactivated'
       shop.deactivateReason = active ? undefined : reason
+    },
+    reason || undefined,
+  )
+}
+
+export function setCatalogShopActive(
+  shopId: string,
+  name: string,
+  active: boolean,
+  reason = '',
+) {
+  adminCommit(
+    active ? 'Mengaktifkan kembali toko katalog' : 'Menonaktifkan toko katalog',
+    name,
+    (draft) => {
+      const overrides = catalogOverridesOf(draft)
+      overrides.inactiveShopIds = active
+        ? overrides.inactiveShopIds.filter((id) => id !== shopId)
+        : [...new Set([...overrides.inactiveShopIds, shopId])]
+      if (active) delete overrides.shopReasons[shopId]
+      else overrides.shopReasons[shopId] = reason
+    },
+    reason || undefined,
+  )
+}
+
+export function setCatalogProductRemoved(
+  productId: string,
+  name: string,
+  removed: boolean,
+  reason = '',
+) {
+  adminCommit(
+    removed ? 'Menurunkan produk katalog' : 'Memulihkan produk katalog',
+    name,
+    (draft) => {
+      const overrides = catalogOverridesOf(draft)
+      overrides.removedProductIds = removed
+        ? [...new Set([...overrides.removedProductIds, productId])]
+        : overrides.removedProductIds.filter((id) => id !== productId)
+      if (removed) overrides.productReasons[productId] = reason
+      else delete overrides.productReasons[productId]
     },
     reason || undefined,
   )

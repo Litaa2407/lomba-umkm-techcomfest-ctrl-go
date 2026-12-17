@@ -16,9 +16,16 @@ import {
   clayCraftProcess,
   craftProcesses,
 } from '../data/artisanStories'
-import { artisans, formatRupiah, products } from '../data/products'
+import { formatRupiah } from '../data/products'
+import {
+  visibleCatalogArtisans,
+  visibleCatalogProducts,
+} from '../demo/catalogSync'
 import { Tone } from '../components/ui/Tone'
 import { StoreVisitCard } from '../components/artisans/StoreVisitCard'
+
+const artisans = visibleCatalogArtisans()
+const products = visibleCatalogProducts()
 
 function artisanMapEmbedUrl(gmapsUrl: string) {
   const query = new URL(gmapsUrl).searchParams.get('query')

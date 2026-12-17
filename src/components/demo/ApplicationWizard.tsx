@@ -34,7 +34,6 @@ const NOTE_STEP: Record<ShopNoteField, number> = {
   story: 1,
   address: 2,
   mapsUrl: 2,
-  hours: 2,
   whatsapp: 2,
   proofPhotos: 3,
   samples: 3,
@@ -66,7 +65,14 @@ function FieldNote({ shop, field }: { shop?: Shop; field: ShopNoteField }) {
 }
 
 export function ApplicationWizard({ shop }: { shop?: Shop }) {
-  const [step, setStep] = useState(() => Math.min(Math.max(shop?.step ?? 1, 1), 3))
+  const [step, setStep] = useState(() => {
+    const correctionStep = (
+      Object.keys(shop?.fieldNotes ?? {}) as ShopNoteField[]
+    )
+      .map((field) => NOTE_STEP[field])
+      .find((target) => target !== undefined)
+    return Math.min(Math.max(correctionStep ?? shop?.step ?? 1, 1), 3)
+  })
   const [logo, setLogo] = useState(shop?.logo ? [shop.logo] : [])
   const [proofPhotos, setProofPhotos] = useState(shop?.proofPhotos ?? [])
   const nextKey = useRef(shop?.samples.length ?? 1)
@@ -331,7 +337,6 @@ export function ApplicationWizard({ shop }: { shop?: Shop }) {
             </section>
 
             <OperatingHoursPicker initialGroups={shop?.hours} />
-            <FieldNote field="hours" shop={shop} />
 
             <div className="registration-form__grid">
               <div className="field">

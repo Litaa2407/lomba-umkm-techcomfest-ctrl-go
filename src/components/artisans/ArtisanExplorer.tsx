@@ -8,12 +8,8 @@ import {
   type CSSProperties,
 } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import {
-  artisans,
-  craftCategories,
-  products,
-  type CraftCategory,
-} from '../../data/products'
+import { visibleCatalogArtisans, visibleCatalogProducts } from '../../demo/catalogSync'
+import { craftCategories, type CraftCategory } from '../../data/products'
 import { Badge } from '../ui/Badge'
 import { shopThemes } from './shopThemes'
 import type {
@@ -39,6 +35,8 @@ type ExplorerLocationState = {
 }
 
 const explorerReturnKey = 'surocraft:artisan-explorer-return'
+const artisans = visibleCatalogArtisans()
+const products = visibleCatalogProducts()
 
 // How much 3D this device gets. No WebGL, or data saver on, gets the flat
 // (2D) version of the same explorer; modest devices get the light 3D scene.

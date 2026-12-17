@@ -7,7 +7,17 @@ import { Card } from '../components/ui/Card'
 import { Container } from '../components/ui/Container'
 import { Input } from '../components/ui/Input'
 import { SectionHeading } from '../components/ui/SectionHeading'
-import { registerSeller, useSession } from '../demo/store'
+import {
+  accountByEmail,
+  normalizeEmail,
+  registerSeller,
+  useSession,
+} from '../demo/store'
+import { isFirebaseAuthConfigured } from '../demo/firebase'
+import {
+  firebaseAuthErrorMessage,
+  registerSellerWithFirebase,
+} from '../demo/firebaseAuth'
 
 const steps = [
   {
@@ -40,8 +50,9 @@ export function RegisterBusinessPage() {
   const session = useSession()
   const navigate = useNavigate()
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const password = String(form.get('password') ?? '')
@@ -49,16 +60,32 @@ export function RegisterBusinessPage() {
       setError('Kedua kata sandi belum sama.')
       return
     }
-    const result = registerSeller(
-      String(form.get('name') ?? ''),
-      String(form.get('email') ?? ''),
-      password,
-    )
-    if (typeof result === 'string') {
-      setError(result)
+    const email = normalizeEmail(String(form.get('email') ?? ''))
+    if (accountByEmail(email)) {
+      setError('Email ini sudah terdaftar. Silakan masuk.')
       return
     }
-    navigate('/dasbor')
+    setBusy(true)
+    setError('')
+    try {
+      if (isFirebaseAuthConfigured) {
+        await registerSellerWithFirebase(email, password)
+      }
+      const result = registerSeller(
+        String(form.get('name') ?? ''),
+        email,
+        password,
+      )
+      if (typeof result === 'string') {
+        setError(result)
+        return
+      }
+      navigate('/dasbor')
+    } catch (problem) {
+      setError(firebaseAuthErrorMessage(problem))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -154,8 +181,13 @@ export function RegisterBusinessPage() {
                   required
                   type="password"
                 />
-                <Button className="registration-form__submit" size="lg" type="submit">
-                  Buat akun
+                <Button
+                  className="registration-form__submit"
+                  disabled={busy}
+                  size="lg"
+                  type="submit"
+                >
+                  {busy ? 'Membuat akun…' : 'Buat akun'}
                 </Button>
                 <p className="account-card__switch">
                   Sudah punya akun? <Link to="/masuk">Masuk</Link>
