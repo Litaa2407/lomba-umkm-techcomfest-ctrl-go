@@ -112,13 +112,24 @@ export function AdminPage() {
     }))
   const recentProducts = [
     ...catalogProducts,
-    ...state.products.map((product) => ({
-      ...product,
-      category: shopById.get(product.shopId)?.category ?? '',
-      shopName: shopById.get(product.shopId)?.name ?? '—',
-      shopInactive: false,
-      source: 'seller' as const,
-    })),
+    ...state.products.map((product) => {
+      const shop = shopById.get(product.shopId)
+      // A seller's product has a public page (same id as catalogSync.ts
+      // gives it) only while its shop is live and the product is showing
+      const live =
+        shop?.status === 'approved' &&
+        Boolean(shop.slug) &&
+        product.status === 'visible' &&
+        product.photos.length > 0
+      return {
+        ...product,
+        category: shop?.category ?? '',
+        shopName: shop?.name ?? '—',
+        shopInactive: false,
+        source: 'seller' as const,
+        href: live && shop ? `/kerajinan/${shop.slug}-${product.id}` : undefined,
+      }
+    }),
   ].sort((a, b) => b.createdAt - a.createdAt)
   const allShops = [
     ...artisans
@@ -452,25 +463,34 @@ export function AdminPage() {
                           />
                         )}
                       </>
-                    ) : product.status === 'removed' ? (
-                      <button
-                        className="dash-action"
-                        onClick={() =>
-                          run(() => setProductRemoved(product.id, false))
-                        }
-                        type="button"
-                      >
-                        Pulihkan
-                      </button>
                     ) : (
-                      <ReasonAction
-                        confirmLabel="Turunkan"
-                        label="Turunkan"
-                        onConfirm={(reason) =>
-                          run(() => setProductRemoved(product.id, true, reason))
-                        }
-                        placeholder="Alasan untuk penjual"
-                      />
+                      <>
+                        {product.href && (
+                          <Link className="dash-action" to={product.href}>
+                            Lihat
+                          </Link>
+                        )}
+                        {product.status === 'removed' ? (
+                          <button
+                            className="dash-action"
+                            onClick={() =>
+                              run(() => setProductRemoved(product.id, false))
+                            }
+                            type="button"
+                          >
+                            Pulihkan
+                          </button>
+                        ) : (
+                          <ReasonAction
+                            confirmLabel="Turunkan"
+                            label="Turunkan"
+                            onConfirm={(reason) =>
+                              run(() => setProductRemoved(product.id, true, reason))
+                            }
+                            placeholder="Alasan untuk penjual"
+                          />
+                        )}
+                      </>
                     )}
                   </div>
                 </li>

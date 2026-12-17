@@ -23,16 +23,10 @@ import {
 } from '../demo/catalogSync'
 import { Tone } from '../components/ui/Tone'
 import { StoreVisitCard } from '../components/artisans/StoreVisitCard'
+import { mapEmbedUrl } from '../components/artisans/mapEmbed'
 
 const artisans = visibleCatalogArtisans()
 const products = visibleCatalogProducts()
-
-function artisanMapEmbedUrl(gmapsUrl: string) {
-  const query = new URL(gmapsUrl).searchParams.get('query')
-  return query
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=16&ie=UTF8&iwloc=&output=embed&hl=id`
-    : ''
-}
 
 export function ArtisanDetailPage() {
   const { id } = useParams()
@@ -68,7 +62,7 @@ export function ArtisanDetailPage() {
   const artisanProducts = products.filter(
     (product) => product.artisan.id === artisan.id,
   )
-  const mapEmbedUrl = artisanMapEmbedUrl(artisan.gmaps_url)
+  const embedUrl = mapEmbedUrl(artisan.gmaps_url, artisan.address)
   const story = artisanStories[artisan.id] ?? {}
   const hasArtisanStory = Boolean(
     story.paragraphs?.length ||
@@ -278,7 +272,7 @@ export function ArtisanDetailPage() {
           eyebrow="Kunjungi toko"
           headingId="artisan-visit-title"
           mapsUrl={artisan.gmaps_url}
-          embedUrl={mapEmbedUrl}
+          embedUrl={embedUrl}
         />
 
         <section

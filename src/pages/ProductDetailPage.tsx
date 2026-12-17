@@ -23,6 +23,7 @@ import { Card } from '../components/ui/Card'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
 import { StoreVisitCard } from '../components/artisans/StoreVisitCard'
+import { mapEmbedUrl } from '../components/artisans/mapEmbed'
 import { craftProcesses } from '../data/artisanStories'
 import {
   formatRupiah,
@@ -54,13 +55,6 @@ function whatsappLink(product: CraftProduct) {
     'Mohon info tentang harga final, pilihan ukuran atau warna, dan proses pemesanannya.',
   ].join('\n')
   return `https://wa.me/${SUROCRAFT_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
-}
-
-function mapEmbedUrl(product: CraftProduct) {
-  const query = new URL(product.gmaps_url).searchParams.get('query')
-  return query
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=16&ie=UTF8&iwloc=&output=embed&hl=id`
-    : ''
 }
 
 function ShareButton({ product }: { product: CraftProduct }) {
@@ -158,7 +152,7 @@ export function ProductDetailPage() {
   const activeImage = product.images[activeImageIndex] ?? product.images[0]
   const tint = categoryTint[product.category]
   const whatsappUrl = whatsappLink(product)
-  const embedUrl = mapEmbedUrl(product)
+  const embedUrl = mapEmbedUrl(product.gmaps_url, product.artisan.address)
   const process = craftProcesses[product.category]
   const fromSameArtisan = products
     .filter((item) => item.artisan.id === artisan.id && item.id !== product.id)

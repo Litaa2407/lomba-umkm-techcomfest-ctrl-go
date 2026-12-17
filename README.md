@@ -42,11 +42,11 @@ Akun demo tersedia otomatis, tanpa perlu mendaftar:
 
 1. **Sebagai pembeli:** buka beranda → **Kerajinan** → cari atau filter karya → buka detail produk → lihat lokasi pengrajin dan tombol **Pesan atau tanya via WhatsApp**.
 2. **Jelajahi pengrajin:** buka **Pengrajin** → pilih toko untuk masuk ke tampilan toko 3D bertema bawah laut.
-3. **Sebagai penjual:** buka `/masuk` → masuk dengan akun penjual (atau daftar akun baru di `/daftar`) → isi pengajuan toko 3 langkah (*Profil usaha → Lokasi & kontak → Bukti & contoh produk*) → kirim.
-4. **Sebagai admin:** keluar, lalu masuk dengan akun admin → buka **Pengajuan toko** → periksa pengajuan dengan daftar periksa → **Setujui & tayangkan**, **Minta perbaikan**, atau **Tolak**.
-5. Kembali sebagai penjual: setelah disetujui, toko aktif dan penjual dapat mengelola **Produk saya** dan **Profil toko**. Produk yang aktif ikut tampil di katalog.
+3. **Sebagai penjual (toko sudah jadi):** buka `/masuk` → masuk dengan akun penjual. Akun ini sudah punya toko aktif fiktif, **Rajut Mungil Demo**, lengkap dengan produk, jadi tidak perlu mengisi data apa pun. Coba kelola **Produk saya** (tambah, ubah, sembunyikan) dan **Profil toko**, lalu lihat hasilnya di katalog.
+4. **Sebagai penjual baru (opsional):** daftar akun baru di `/daftar` → isi pengajuan toko 3 langkah (*Profil usaha → Lokasi & kontak → Bukti & contoh produk*) → kirim.
+5. **Sebagai admin:** keluar, lalu masuk dengan akun admin → buka **Pengajuan toko** → periksa pengajuan dengan daftar periksa → **Setujui & tayangkan**, **Minta perbaikan**, atau **Tolak**. Setelah disetujui, toko penjual baru aktif dan produknya ikut tampil di katalog.
 
-> Antrean admin sudah berisi satu **pengajuan contoh fiktif** agar alur pemeriksaan bisa langsung dicoba. Tombol **Reset data demo** di halaman admin mengembalikan semua data demo ke awal.
+> Antrean admin sudah berisi satu **pengajuan contoh fiktif** agar alur pemeriksaan bisa langsung dicoba. Toko dan pengajuan demo diberi label *Toko demo* atau *Contoh fiktif*. Tombol **Reset data demo** di halaman admin mengembalikan semua data demo ke awal.
 
 ---
 
@@ -241,6 +241,7 @@ File `.env` tidak ikut ke Git. Jangan pernah menaruh *service account* atau kunc
 - **Produk dan pengrajin:** [src/data/products.ts](src/data/products.ts). Simpan foto di `src/assets/products/`, lalu import di file tersebut.
 - **Cerita pengrajin:** [src/data/artisanStories.ts](src/data/artisanStories.ts). Bagian cerita hanya tampil setelah diisi dengan data asli dan disetujui pengrajin. Ikuti [docs/panduan-cerita-pengrajin.md](docs/panduan-cerita-pengrajin.md).
 - **Akun demo dan pengajuan contoh:** [src/demo/store.ts](src/demo/store.ts).
+- **Toko demo milik akun penjual (termasuk fotonya):** [src/demo/demoShop.ts](src/demo/demoShop.ts). Setelah mengubahnya, naikkan `VERSION` di [src/demo/store.ts](src/demo/store.ts) satu angka supaya semua browser memuat data baru.
 
 ---
 

@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import weavingImage from '../assets/handmade-anyaman.jpg'
 import productWeaving from '../assets/products/witrove-tas-tenun-1.webp'
+import { demoSellerShop } from './demoShop'
 import type {
   Account,
   DemoState,
@@ -17,7 +18,10 @@ import type {
 } from './types'
 
 const KEY = 'surocraft-demo'
-const VERSION = 1
+// Raise when the seed changes (store.ts or demoShop.ts): browsers holding
+// an older version start over from the new seed.
+// 2: the demo seller gets a ready-made live shop. 3: it becomes a crochet shop
+const VERSION = 3
 
 /* Helpers ------------------------------------------------------------- */
 
@@ -138,12 +142,15 @@ function seed(): DemoState {
     createdAt: now - 86400000,
     submittedAt: now - 86400000,
   }
+  // The demo seller already runs a live shop with products, so a judge who
+  // signs in as them sees a filled dashboard (see demoShop.ts)
+  const demoShop = demoSellerShop(seller.id, admin.id, now)
   return {
     version: VERSION,
     accounts: [admin, seller, sampleOwner],
-    shops: [sample],
-    products: [],
-    log: [],
+    shops: [sample, demoShop.shop],
+    products: demoShop.products,
+    log: [demoShop.log],
     sessionId: null,
     catalogOverrides: {
       inactiveShopIds: [],
