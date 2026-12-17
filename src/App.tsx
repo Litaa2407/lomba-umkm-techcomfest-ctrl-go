@@ -70,9 +70,15 @@ const router = createBrowserRouter([
       },
       {
         path: 'pengrajin',
-        lazy: async () => ({
-          Component: (await import('./pages/ArtisansPage')).ArtisansPage,
-        }),
+        lazy: async () => {
+          // Start fetching the 3D market (Three.js) alongside the page code
+          // instead of after the page has opened; ArtisanExplorer's own
+          // import of it then resolves from the same, already-loading chunk.
+          void import('./components/artisans/reefScene').catch(() => {})
+          return {
+            Component: (await import('./pages/ArtisansPage')).ArtisansPage,
+          }
+        },
       },
       {
         path: 'pengrajin/:id',

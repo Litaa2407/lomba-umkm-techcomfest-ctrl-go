@@ -4,7 +4,7 @@ import kotaLama from '../assets/Kota Lama Surabaya.jpg'
 import mascot from '../assets/maskot-surocraft.webp'
 import { Container } from '../components/ui/Container'
 import { Reveal } from '../components/ui/Reveal'
-import { craftCategories } from '../data/products'
+import { craftCategories, type CraftCategory } from '../data/products'
 import {
   visibleCatalogArtisans,
   visibleCatalogProducts,
@@ -14,6 +14,16 @@ import { Tone } from '../components/ui/Tone'
 const artisans = visibleCatalogArtisans()
 const products = visibleCatalogProducts()
 const neighborhoods = new Set(artisans.map((artisan) => artisan.neighborhood))
+
+// Colour of each category on the hero's orbit (same tints as the
+// underwater market on /pengrajin)
+const sonarCategoryTint: Record<CraftCategory, string> = {
+  Batik: '#f2967a',
+  Anyaman: '#e8c46a',
+  Keramik: '#6fa8ec',
+  Kayu: '#c08552',
+  Aksesori: '#c79ae8',
+}
 
 const stats = [
   { value: artisans.length, label: 'Pengrajin di katalog' },
@@ -202,20 +212,43 @@ export function AboutPage() {
               </dl>
             </Reveal>
 
-            <div className="about-sonar" aria-hidden="true">
-              <span className="about-sonar__ring" />
-              <span className="about-sonar__ring" />
-              <span className="about-sonar__ring" />
-              <img src={mascot} alt="" className="about-sonar__mascot" />
-              {craftCategories.map((category, index) => (
+            <div className="about-sonar">
+              <span className="about-sonar__ring" aria-hidden="true" />
+              <span className="about-sonar__ring" aria-hidden="true" />
+              <span className="about-sonar__ring" aria-hidden="true" />
+              {[0, 1, 2, 3, 4].map((bubble) => (
                 <span
-                  key={category}
-                  className="about-sonar__chip"
-                  style={{ '--i': index } as CSSProperties}
-                >
-                  {category}
-                </span>
+                  aria-hidden="true"
+                  className="about-sonar__bubble"
+                  key={bubble}
+                  style={{ '--b': bubble } as CSSProperties}
+                />
               ))}
+              <img src={mascot} alt="" className="about-sonar__mascot" />
+              {/* The categories circle the mascot slowly, each chip upright,
+                  and each opens the catalog on its category */}
+              <nav className="about-sonar__orbit" aria-label="Kategori kerajinan">
+                {craftCategories.map((category, index) => (
+                  <Link
+                    aria-label={`Lihat kerajinan ${category}`}
+                    className="about-sonar__chip"
+                    key={category}
+                    style={
+                      {
+                        '--i': index,
+                        '--tint': sonarCategoryTint[category],
+                      } as CSSProperties
+                    }
+                    to={`/kerajinan?kategori=${category.toLocaleLowerCase('id-ID')}`}
+                    viewTransition
+                  >
+                    <span className="about-sonar__chip-face">
+                      <span aria-hidden="true" className="about-sonar__chip-dot" />
+                      {category}
+                    </span>
+                  </Link>
+                ))}
+              </nav>
             </div>
 
           </div>

@@ -1486,8 +1486,10 @@ export function createReefScene(
       glows.push(glowMaterial)
     }
 
-    // stand on the ring, facing the middle of the plaza
-    const angle = index * step
+    // stand on the ring, facing the middle of the plaza. Stalls go round
+    // the ring so that the next one (index + 1) stands to the RIGHT of the
+    // one in front, the same order as the logo strip and the → button.
+    const angle = -index * step
     group.position.set(-Math.sin(angle) * radius, 0, -Math.cos(angle) * radius)
     group.rotation.y = angle
     world.add(group)
@@ -1613,7 +1615,7 @@ export function createReefScene(
   })
 
   // ---- Turning and picking ------------------------------------------------
-  let rotation = -options.initialIndex * step
+  let rotation = options.initialIndex * step
   let targetRotation = rotation
   let focusedIndex = options.initialIndex
   let visibleIds: Set<string> | null = null
@@ -1627,6 +1629,11 @@ export function createReefScene(
   let lastPointerX = 0
   let lastPointerTime = 0
   let flick = 0
+  // "Lihat semua" turns like a lazy Susan: a drag spins the plaza freely,
+  // a flick keeps it turning for a moment (spin, radians a second), and
+  // left alone it drifts round slowly by itself after a short pause
+  let spin = 0
+  let idleTime = 0
   const pointer = new Vector2()
   const parallax = new Vector2()
   const raycaster = new Raycaster()
@@ -1637,23 +1644,29 @@ export function createReefScene(
   const isVisibleStall = (index: number) =>
     !visibleIds || visibleIds.has(stalls[index].id)
   const nearestRotationFor = (index: number) => {
-    const base = -index * step
+    const base = index * step
     return base + Math.round((rotation - base) / TAU) * TAU
   }
   const indexForRotation = (value: number) =>
-    ((Math.round(-value / step) % count) + count) % count
+    ((Math.round(value / step) % count) + count) % count
 
   const setFocused = (index: number, notify: boolean) => {
     focusedIndex = index
+    // choosing a stall (arrows, logo strip) stops any coasting spin and
+    // turns the plaza to it, in either view
+    spin = 0
+    idleTime = 0
     targetRotation = nearestRotationFor(index)
     if (notify) options.onFocusChange(index)
   }
 
   const applyViewMode = (mode: ReefViewMode) => {
     overview = mode === 'overview'
-    targetRotation = overview
-      ? 0
-      : nearestRotationFor(focusedIndex)
+    spin = 0
+    idleTime = 0
+    // both views start from the selected stall facing the camera; leaving
+    // the overview turns the short way back round to it
+    targetRotation = nearestRotationFor(focusedIndex)
   }
 
   // settle on the nearest stall that passes the filter
@@ -1715,6 +1728,8 @@ export function createReefScene(
     dragMoved = 0
     pointerDownTime = performance.now()
     flick = 0
+    spin = 0
+    idleTime = 0
     lastPointerTime = performance.now()
     canvas.setPointerCapture(event.pointerId)
   }
@@ -1769,6 +1784,14 @@ export function createReefScene(
           setFocused(index, true)
         }
       }
+      return
+    }
+    if (overview) {
+      // no stall to settle on: let the plaza coast on and slow down.
+      // flick is pointer speed (px/ms * 0.9); a drag turns 1.8 rad per width
+      const width = Math.max(canvas.getBoundingClientRect().width, 1)
+      spin = Math.max(-6, Math.min(6, -(flick / 0.9) * (1.8 / width) * 1000))
+      idleTime = 0
       return
     }
     // a quick swipe carries on for a stall or two
@@ -1884,9 +1907,21 @@ export function createReefScene(
 
     const ease = (rate: number) =>
       reducedMotion ? 1 : 1 - Math.exp(-dt * rate)
+    if (overview && !dragging && !reducedMotion) {
+      if (Math.abs(spin) > 0.02) {
+        targetRotation += spin * dt
+        spin *= Math.exp(-dt * 1.6)
+        idleTime = 0
+      } else {
+        spin = 0
+        idleTime += dt
+        // after a few quiet seconds, drift round slowly
+        if (idleTime > 2.5) targetRotation -= 0.12 * dt
+      }
+    }
     rotation +=
-      (overview ? -rotation : targetRotation - rotation) *
-      ease(dragging ? 12 : 4)
+      (targetRotation - rotation) *
+      ease(dragging || (overview && spin !== 0) ? 12 : 4)
     world.rotation.y = rotation
 
     // swim in on load, then drift a little with the pointer

@@ -153,6 +153,20 @@ export function ArtisanExplorer() {
     viewModeRef.current = viewMode
   }, [viewMode])
 
+  // Fetch the thumbnails of the shops on either side ahead of time, so the
+  // card never shows empty boxes while its pictures are still downloading
+  useEffect(() => {
+    for (const offset of [-1, 1]) {
+      const neighbour =
+        artisans[(focusedIndex + offset + artisans.length) % artisans.length]
+      for (const product of (productsByArtisan.get(neighbour.id) ?? []).slice(0, 4)) {
+        const image = new Image()
+        image.decoding = 'async'
+        image.src = product.images[0].src
+      }
+    }
+  }, [focusedIndex])
+
   // Build the 3D scene once; Three.js is only downloaded here
   useEffect(() => {
     if (!show3d || !stageRef.current) return
@@ -277,26 +291,28 @@ export function ArtisanExplorer() {
           </div>
         )}
         {show3d && !ready && (
-          <div className="reef__loading" role="status">
-            <span className="reef__loading-bubble" aria-hidden="true" />
+          <p className="sr-only" role="status">
             Menyelam ke pasar...
-          </div>
+          </p>
         )}
-        {!show3d && (
-          <div className="reef__flat" aria-hidden="true">
-            {flatNeighbours.map((index, slot) => (
-              <button
-                className={`reef__flat-stall${slot === 1 ? ' reef__flat-stall--focus' : ''}`}
-                key={`${artisans[index].id}-${slot}`}
-                onClick={() => selectArtisan(index)}
-                tabIndex={-1}
-                type="button"
-              >
-                <img alt="" src={artisans[index].logo} />
-              </button>
-            ))}
-          </div>
-        )}
+        {/* Without 3D this is the explorer itself; with 3D it stands in for
+            the scene while Three.js loads, then fades out under it */}
+        <div
+          className={`reef__flat${show3d ? ' reef__flat--placeholder' : ''}`}
+          aria-hidden="true"
+        >
+          {flatNeighbours.map((index, slot) => (
+            <button
+              className={`reef__flat-stall${slot === 1 ? ' reef__flat-stall--focus' : ''}`}
+              key={`${artisans[index].id}-${slot}`}
+              onClick={() => selectArtisan(index)}
+              tabIndex={-1}
+              type="button"
+            >
+              <img alt="" src={artisans[index].logo} />
+            </button>
+          ))}
+        </div>
       </div>
 
       <header
@@ -370,7 +386,7 @@ export function ArtisanExplorer() {
         <p className="reef__hint">
           {show3d
             ? viewMode === 'overview'
-              ? 'Ketuk toko untuk memfokuskan; ketuk toko terpilih lagi untuk masuk.'
+              ? 'Geser untuk memutar pasar. Ketuk toko untuk memilih, ketuk lagi untuk masuk.'
               : 'Geser untuk berkeliling. Ketuk toko lain untuk memilih, lalu ketuk toko terpilih untuk masuk.'
             : 'Pilih toko di bawah'}
         </p>
@@ -426,15 +442,16 @@ export function ArtisanExplorer() {
         </div>
       </div>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.article
+      {/* The card itself stays put while the shop changes: only its contents
+          are swapped, at once, with a light fade. (Fading the old card out
+          before the new one came in left the spot empty for a moment.) */}
+      <article aria-live="polite" className="reef__card">
+        <motion.div
           animate={{ opacity: 1, y: 0 }}
-          aria-live="polite"
-          className="reef__card"
-          exit={prefersReducedMotion ? undefined : { opacity: 0, y: 10 }}
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+          className="reef__card-body"
+          initial={prefersReducedMotion ? false : { opacity: 0.35, y: 6 }}
           key={artisan.id}
-          transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
+          transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
         >
           <div className="reef__card-head">
             <img alt="" className="reef__card-logo" src={artisan.logo} />
@@ -472,12 +489,7 @@ export function ArtisanExplorer() {
                     to={`/kerajinan/${product.id}`}
                     viewTransition
                   >
-                    <img
-                      alt=""
-                      decoding="async"
-                      loading="lazy"
-                      src={product.images[0].src}
-                    />
+                    <img alt="" decoding="async" src={product.images[0].src} />
                   </Link>
                 </li>
               ))}
@@ -509,8 +521,8 @@ export function ArtisanExplorer() {
               Ketuk toko yang sedang dipilih atau tekan “Masuk toko” untuk melihat produk.
             </p>
           )}
-        </motion.article>
-      </AnimatePresence>
+        </motion.div>
+      </article>
 
       <AnimatePresence>
         {openStore && (

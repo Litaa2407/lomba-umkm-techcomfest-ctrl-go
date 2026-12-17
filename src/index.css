@@ -329,6 +329,51 @@ button {
   font-size: 0.82rem;
 }
 
+/* Password field with a show/hide (eye) button inside its right edge */
+.field__control {
+  position: relative;
+}
+
+.field__input--password {
+  padding-right: 52px;
+}
+
+/* Edge and IE draw their own reveal eye; keep only ours */
+.field__input--password::-ms-reveal,
+.field__input--password::-ms-clear {
+  display: none;
+}
+
+.field__reveal {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+}
+
+.field__reveal:hover {
+  background: rgba(234, 252, 255, 0.08);
+  color: var(--color-ink);
+}
+
+.field__reveal:focus-visible {
+  outline: 2px solid #6797d2;
+  outline-offset: 2px;
+  color: var(--color-ink);
+}
+
 .section-heading {
   display: grid;
   justify-items: start;
@@ -3987,22 +4032,110 @@ button {
     animation: about-bob 5s ease-in-out infinite;
   }
 
+  /* Mascot: still bobs, and gives a little wiggle when pointed at */
+  .about-sonar__mascot {
+    pointer-events: auto;
+  }
+
+  .about-sonar__mascot:hover {
+    animation:
+      about-bob 5s ease-in-out infinite,
+      about-wiggle 0.9s ease-in-out;
+  }
+
+  /* Bubbles rising from behind the mascot */
+  .about-sonar__bubble {
+    position: absolute;
+    bottom: 26%;
+    left: calc(34% + var(--b) * 8%);
+    width: calc(6px + var(--b) * 1.5px);
+    aspect-ratio: 1;
+    border: 1px solid rgba(220, 250, 255, 0.65);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.8) 0 18%, transparent 55%);
+    opacity: 0;
+    animation: about-bubble-rise 6s ease-in infinite;
+    animation-delay: calc(var(--b) * -1.3s);
+  }
+
+  /* The categories circle the mascot like little satellites. The orbit
+     turns; each chip turns back the same amount, so its text stays upright */
+  .about-sonar__orbit {
+    --orbit-radius: 200px;
+    --orbit-time: 48s;
+    position: absolute;
+    inset: 0;
+    animation: about-orbit var(--orbit-time) linear infinite;
+  }
+
   .about-sonar__chip {
     --angle: calc(var(--i) * 72deg - 90deg);
     position: absolute;
     top: 50%;
     left: 50%;
-    padding: 7px 14px;
-    border: 1px solid var(--glass-border);
     border-radius: 999px;
-    background: var(--glass-strong);
     color: var(--color-ink);
+    pointer-events: auto;
+    text-decoration: none;
+    transform: translate(-50%, -50%) rotate(var(--angle))
+      translateX(var(--orbit-radius)) rotate(calc(var(--angle) * -1));
+  }
+
+  .about-sonar__chip-face {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px 7px 11px;
+    border: 1px solid color-mix(in srgb, var(--tint) 55%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tint) 20%, rgba(4, 26, 56, 0.78));
+    box-shadow: 0 6px 18px rgba(0, 10, 28, 0.35);
     font-size: 0.82rem;
-    font-weight: 600;
+    font-weight: 700;
+    white-space: nowrap;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(200px)
-      rotate(calc(var(--angle) * -1));
+    transition:
+      scale 220ms cubic-bezier(0.3, 1.6, 0.5, 1),
+      background-color 220ms ease,
+      border-color 220ms ease;
+    animation:
+      about-orbit-counter var(--orbit-time) linear infinite,
+      about-chip-bob 3.4s ease-in-out infinite;
+    animation-delay: 0s, calc(var(--i) * -0.7s);
+  }
+
+  /* a small glowing dot in the category's colour */
+  .about-sonar__chip-dot {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--tint);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 25%, transparent),
+      0 0 10px var(--tint);
+  }
+
+  .about-sonar__chip:hover .about-sonar__chip-face,
+  .about-sonar__chip:focus-visible .about-sonar__chip-face {
+    border-color: var(--tint);
+    background: color-mix(in srgb, var(--tint) 38%, rgba(4, 26, 56, 0.78));
+    scale: 1.12;
+  }
+
+  .about-sonar__chip:focus-visible {
+    outline: none;
+  }
+
+  .about-sonar__chip:focus-visible .about-sonar__chip-face {
+    outline: 2px solid #ffe9a8;
+    outline-offset: 3px;
+  }
+
+  /* Pointing at (or tabbing to) a chip stops the orbit so it is easy to click */
+  .about-sonar:has(.about-sonar__chip:hover, .about-sonar__chip:focus-visible)
+    :is(.about-sonar__orbit, .about-sonar__chip-face) {
+    animation-play-state: paused;
   }
 }
 
@@ -4012,10 +4145,37 @@ button {
     width: 280px;
   }
 
-  .about-sonar__chip {
-    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(140px)
-      rotate(calc(var(--angle) * -1));
+  .about-sonar__orbit {
+    --orbit-radius: 140px;
   }
+}
+
+@keyframes about-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes about-orbit-counter {
+  to { transform: rotate(-360deg); }
+}
+
+/* uses `translate`, not `transform`, so it adds to the counter-turn */
+@keyframes about-chip-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+
+@keyframes about-wiggle {
+  0%, 100% { rotate: 0deg; }
+  20% { rotate: -6deg; }
+  40% { rotate: 5deg; }
+  60% { rotate: -3deg; }
+  80% { rotate: 2deg; }
+}
+
+@keyframes about-bubble-rise {
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  15% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateY(-190px) translateX(10px) scale(1.1); }
 }
 
 @keyframes about-ping {
@@ -4518,8 +4678,15 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .about-name__mascot,
   .about-sonar__ring,
-  .about-sonar__mascot {
+  .about-sonar__mascot,
+  .about-sonar__mascot:hover,
+  .about-sonar__orbit,
+  .about-sonar__chip-face {
     animation: none;
+  }
+
+  .about-sonar__bubble {
+    display: none;
   }
 }
 
@@ -6229,31 +6396,11 @@ html[data-nav='dive']::view-transition-new(page-b) {
   opacity: 0;
   /* vertical swipes still scroll the page; sideways ones turn the market */
   touch-action: pan-y;
-  transition: opacity 900ms ease;
+  transition: opacity 600ms ease;
 }
 
 .reef--ready .reef__canvas {
   opacity: 1;
-}
-
-.reef__loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 14px;
-  color: var(--color-muted);
-  font-size: 0.88rem;
-}
-
-.reef__loading-bubble {
-  width: 44px;
-  height: 44px;
-  border: 1.5px solid rgba(220, 250, 255, 0.6);
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.7) 0 12%, transparent 45%);
-  animation: ocean-bob 1.6s ease-in-out infinite;
 }
 
 /* Name tag that floats above the stall in front (positioned by the scene) */
@@ -6672,6 +6819,27 @@ html[data-nav='dive']::view-transition-new(page-b) {
   animation-delay: 0s;
 }
 
+/* While the 3D market loads, the flat signs fill the stage instead of an
+   empty "loading" screen; once the scene draws, they fade out as it fades in */
+.reef__flat--placeholder {
+  transition:
+    opacity 600ms ease,
+    visibility 0s linear 600ms;
+}
+
+.reef--ready .reef__flat--placeholder {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The shop card's contents, swapped as one block when the shop changes */
+.reef__card-body {
+  display: grid;
+  gap: inherit;
+  min-width: 0;
+}
+
 /* Spacious screens: float the panels over the scene without crowding them */
 @media (min-width: 1200px) and (min-height: 640px) {
   /* The scene fills the section; the panels sit in a grid over it, so the
@@ -6890,7 +7058,7 @@ html[data-nav='dive']::view-transition-new(page-b) {
   .reef__canvas,
   .reef__label,
   .reef__flat-stall,
-  .reef__loading-bubble {
+  .reef__flat--placeholder {
     animation: none;
     transition: none;
   }

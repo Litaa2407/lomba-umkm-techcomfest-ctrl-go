@@ -2,90 +2,278 @@
 
 **Etalase digital untuk menemukan kerajinan tangan dan pengrajin lokal Surabaya.**
 
-SuroCraft adalah proyek website untuk TECHCOMFEST 2027 dengan tema *“Champions of the Deep: Pioneer of Ultimate Tech Core”* dan fokus SDG 8: *Decent Work and Economic Growth*. Website ini mengangkat karya handmade dari Surabaya, memperkenalkan cerita para pembuatnya, dan membantu calon pembeli terhubung langsung dengan pengrajin.
+SuroCraft adalah proyek website untuk **TECHCOMFEST 2027** dengan tema *“Champions of the Deep: Pioneer of Ultimate Tech Core”* dan fokus **SDG 8: Decent Work and Economic Growth**. Website ini mengangkat karya handmade dari Surabaya, memperkenalkan cerita para pembuatnya, dan membantu calon pembeli terhubung dengan pengrajin.
 
-> **Status:** Prototipe frontend. Informasi produk dan pengrajin masih berupa data ilustrasi, belum terhubung ke backend.
+- 🌊 **Demo langsung:** _(isi tautan deploy, misalnya `https://surocraft.vercel.app`)_
+- 💻 **Repositori:** https://github.com/Litaa2407/lomba-umkm-techcomfest-ctrl-go
 
-## Masalah yang ingin diangkat
+> **Status:** Prototipe yang bisa dicoba. Katalog dan direktori pengrajin memakai data publik usaha nyata di Surabaya, sedangkan harga dan angka dampak adalah **ilustrasi**. Login penjual dapat memakai Firebase Authentication, tetapi data toko, produk, dan pengajuan masih disimpan di browser (mode demo, lihat [Batasan prototipe](#batasan-prototipe)).
 
-Pengrajin lokal bisa memiliki karya berkualitas, tetapi belum tentu mudah ditemukan oleh calon pembeli di luar lingkaran mereka. Selain akses pasar, cerita, proses, dan keterampilan di balik produk juga sering tidak terlihat.
+---
 
-## Solusi yang ditawarkan
+## Daftar isi
 
-SuroCraft menggabungkan direktori pengrajin, katalog karya, dan cerita usaha lokal dalam satu website. Pengunjung dapat mencari karya berdasarkan kategori, lokasi, atau kisaran harga, mengenal pembuatnya, lalu menghubungi pengrajin secara langsung.
+- [Coba dalam 2 menit (untuk juri)](#coba-dalam-2-menit-untuk-juri)
+- [Masalah dan solusi](#masalah-dan-solusi)
+- [Fitur](#fitur)
+- [Halaman](#halaman)
+- [Teknologi](#teknologi)
+- [Menjalankan proyek](#menjalankan-proyek)
+- [Konfigurasi Firebase (opsional)](#konfigurasi-firebase-opsional)
+- [Deploy ke Vercel](#deploy-ke-vercel)
+- [Struktur folder](#struktur-folder)
+- [Mengubah data](#mengubah-data)
+- [Batasan prototipe](#batasan-prototipe)
+- [Pemecahan masalah](#pemecahan-masalah)
+- [Tim](#tim)
 
-## Cara kerja
+---
+
+## Coba dalam 2 menit (untuk juri)
+
+Akun demo tersedia otomatis, tanpa perlu mendaftar:
+
+| Peran | Email | Kata sandi |
+| --- | --- | --- |
+| Admin | `admin@surocraft.id` | `admin123` |
+| Penjual | `penjual@surocraft.id` | `penjual123` |
+
+**Alur yang disarankan:**
+
+1. **Sebagai pembeli:** buka beranda → **Kerajinan** → cari atau filter karya → buka detail produk → lihat lokasi pengrajin dan tombol **Pesan atau tanya via WhatsApp**.
+2. **Jelajahi pengrajin:** buka **Pengrajin** → pilih toko untuk masuk ke tampilan toko 3D bertema bawah laut.
+3. **Sebagai penjual:** buka `/masuk` → masuk dengan akun penjual (atau daftar akun baru di `/daftar`) → isi pengajuan toko 3 langkah (*Profil usaha → Lokasi & kontak → Bukti & contoh produk*) → kirim.
+4. **Sebagai admin:** keluar, lalu masuk dengan akun admin → buka **Pengajuan toko** → periksa pengajuan dengan daftar periksa → **Setujui & tayangkan**, **Minta perbaikan**, atau **Tolak**.
+5. Kembali sebagai penjual: setelah disetujui, toko aktif dan penjual dapat mengelola **Produk saya** dan **Profil toko**. Produk yang aktif ikut tampil di katalog.
+
+> Antrean admin sudah berisi satu **pengajuan contoh fiktif** agar alur pemeriksaan bisa langsung dicoba. Tombol **Reset data demo** di halaman admin mengembalikan semua data demo ke awal.
+
+---
+
+## Masalah dan solusi
+
+**Masalah.** Pengrajin lokal bisa memiliki karya berkualitas, tetapi belum tentu mudah ditemukan oleh calon pembeli di luar lingkaran mereka. Selain akses pasar, cerita, proses, dan keterampilan di balik produk juga sering tidak terlihat.
+
+**Solusi.** SuroCraft menggabungkan direktori pengrajin, katalog karya, dan cerita usaha lokal dalam satu website. Pengunjung dapat mencari karya berdasarkan kategori, lokasi, atau kisaran harga, mengenal pembuatnya, lalu menghubungi untuk bertanya atau memesan. Pemilik UMKM dapat mendaftarkan usahanya, dan admin memeriksa setiap pengajuan sebelum tampil.
+
+**Cara kerja:**
 
 1. **Temukan** kerajinan lewat katalog, pencarian, dan filter.
 2. **Kenali** pengrajin lewat profil, lokasi, jam buka, dan cerita usahanya.
-3. **Hubungi langsung** pengrajin untuk bertanya atau memesan.
-4. **Daftarkan usaha** lewat formulir yang menyiapkan pesan pendaftaran WhatsApp.
+3. **Hubungi** lewat WhatsApp untuk bertanya atau memesan; pembayaran langsung ke pengrajin tanpa komisi.
+4. **Daftarkan usaha** lewat dasbor penjual, lalu tunggu pemeriksaan admin.
 
-## Halaman utama
+### Hubungan dengan SDG 8
 
-| Halaman | Isi |
-| --- | --- |
-| `/` | Pengenalan SuroCraft, masalah dan solusi, cara kerja, kategori, cerita pengrajin, dampak SDG 8, serta ajakan untuk pembeli dan UMKM. |
-| `/kerajinan` | Katalog dengan pencarian dan filter kategori, kecamatan, serta kisaran harga. |
-| `/kerajinan/:id` | Detail produk, informasi pengrajin, dan opsi menghubungi untuk pemesanan. |
-| `/pengrajin` | Direktori pengrajin lokal. |
-| `/pengrajin/:id` | Profil dan karya milik pengrajin. |
-| `/tentang` | Penjelasan misi dan kaitan SuroCraft dengan SDG 8. |
-| `/daftar` | Formulir pengajuan profil UMKM kerajinan. |
+SuroCraft mendukung pekerjaan layak dan pertumbuhan ekonomi dengan memberi usaha kreatif lokal ruang untuk ditemukan, menceritakan produknya, dan terhubung dengan pembeli tanpa potongan komisi. Angka dampak yang tampil saat ini adalah **ilustrasi prototipe**, bukan statistik resmi atau hasil pengukuran dampak.
 
-## Fitur yang ditonjolkan
+---
 
-- Direktori khusus usaha dan kerajinan tangan di Surabaya.
-- Cerita pengrajin agar nilai dan proses di balik karya ikut dikenal.
-- Filter katalog berdasarkan kategori, kecamatan, dan harga.
-- Tautan untuk melihat lokasi usaha dan menghubungi pengrajin.
-- Formulir pendaftaran dengan pilihan kecamatan, alamat atau tautan Maps, jam buka, serta 1–3 contoh produk.
+## Fitur
+
+**Untuk pembeli**
+- Katalog dengan pencarian serta filter kategori, kecamatan, dan kisaran harga.
+- Detail produk dengan galeri, peta lokasi, jam buka, proses pembuatan, dan produk serupa.
+- Simpan karya favorit di browser.
+- Direktori pengrajin dengan tampilan toko 3D bertema bawah laut (Three.js).
+- Tautan WhatsApp berisi pesan siap kirim tentang karya yang diminati.
+
+**Untuk penjual (UMKM)**
+- Daftar akun, masuk, dan lupa kata sandi (Firebase Authentication bila dikonfigurasi).
+- Formulir pengajuan toko 3 langkah dengan validasi, draf otomatis, dan unggah foto.
 - Persetujuan sebelum data pemilik dan nomor WhatsApp dibagikan kepada calon pembeli.
-- ID pengajuan yang dapat dipakai saat menanyakan status kepada admin.
-- Maskot interaktif sebagai pemandu visual website.
-- Tampilan responsif dan perhatian pada aksesibilitas.
+- Status pengajuan yang jelas: draf, diperiksa, perlu perbaikan, ditolak, aktif, dinonaktifkan.
+- Kelola hingga 30 produk (tambah, ubah, sembunyikan, hapus) dan profil toko.
+- Perubahan data sensitif diajukan ulang ke admin sebelum berlaku.
 
-## Alur pendaftaran UMKM
+**Untuk admin**
+- Antrean pemeriksaan dengan daftar periksa, peta alamat, dan catatan per kolom.
+- Setujui, minta perbaikan, atau tolak pengajuan.
+- Tinjau perubahan data toko, pantau produk, turunkan atau pulihkan produk, nonaktifkan toko.
+- Log tindakan admin.
 
-Formulir membuat ID pengajuan dan menyiapkan draf pesan berisi informasi usaha untuk dibuka di WhatsApp. Karena proyek ini belum memiliki backend maupun nomor admin yang dikonfigurasi, pemilik usaha perlu memilih kontak admin sendiri dan menekan **Kirim** di WhatsApp. Foto produk juga dikirim sebagai lampiran chat.
+**Pengalaman**
+- Maskot interaktif yang matanya mengikuti kursor sebagai pemandu.
+- Animasi transisi halaman, smooth scroll, dan latar laut dalam.
+- Responsif, dan menghormati pengaturan *reduce motion* di perangkat.
 
-ID pengajuan hanya dibuat di browser dan belum tersimpan sebagai status online. Pemohon perlu menyimpan ID tersebut untuk menanyakannya kepada admin.
+---
 
-## Hubungan dengan SDG 8
+## Halaman
 
-SuroCraft mendukung gagasan pekerjaan layak dan pertumbuhan ekonomi dengan memberi usaha kreatif lokal ruang untuk ditemukan, menceritakan produknya, dan terhubung dengan pembeli. Angka dampak maupun data listing yang tampil saat ini adalah **ilustrasi prototipe**, bukan statistik resmi atau hasil pengukuran dampak.
+| Rute | Isi |
+| --- | --- |
+| `/` | Beranda: masalah dan solusi, cara kerja, kategori, pengrajin, dampak SDG 8, ajakan untuk pembeli dan UMKM. |
+| `/kerajinan` | Katalog dengan pencarian dan filter. |
+| `/kerajinan/:id` | Detail produk, info pengrajin, peta, dan kontak pemesanan. |
+| `/pengrajin` | Direktori pengrajin. |
+| `/pengrajin/:id` | Profil dan karya pengrajin (toko 3D). |
+| `/tentang` | Misi SuroCraft dan kaitannya dengan SDG 8. |
+| `/daftar` | Daftar akun penjual. |
+| `/masuk` | Masuk sebagai penjual atau admin. |
+| `/lupa-password` | Kirim email atur ulang kata sandi (butuh Firebase). |
+| `/dasbor` | Dasbor penjual: pengajuan, produk, profil toko. |
+| `/admin` | Dasbor admin: pengajuan, perubahan, produk, toko, log. |
+| `/admin/pengajuan/:id` | Halaman pemeriksaan satu pengajuan. |
+
+---
 
 ## Teknologi
 
-- React 19 dan TypeScript
-- Vite
-- React Router
-- Tailwind CSS v4 dan CSS
-- Motion untuk animasi
-- Lenis untuk pengalaman scroll
+| Bagian | Teknologi |
+| --- | --- |
+| Framework | React 19 + TypeScript |
+| Build tool | Vite |
+| Routing | React Router (data router + lazy loading per halaman) |
+| Styling | Tailwind CSS v4 dan CSS |
+| Animasi | Motion, Lenis (smooth scroll) |
+| 3D | Three.js (toko pengrajin dan latar laut) |
+| Autentikasi | Firebase Authentication (email/password) |
+| Penyimpanan demo | `localStorage` (data) dan IndexedDB (foto) |
+| Hosting | Vercel |
+
+---
 
 ## Menjalankan proyek
 
-Pastikan Node.js dan npm sudah tersedia, lalu jalankan:
+### Prasyarat
+
+- **Node.js 24.12 atau lebih baru** (dibutuhkan oleh Firebase SDK). Cek dengan `node -v`.
+- **npm** (sudah termasuk dalam Node.js).
+- Git.
+
+### Langkah
 
 ```bash
+# 1. Clone repositori
+git clone https://github.com/Litaa2407/lomba-umkm-techcomfest-ctrl-go.git
+cd lomba-umkm-techcomfest-ctrl-go
+
+# 2. Pasang dependensi
 npm install
+
+# 3. (Opsional) siapkan Firebase, lihat bagian di bawah
+cp .env.example .env
+
+# 4. Jalankan server pengembangan
 npm run dev
 ```
 
-Perintah lain:
+Buka alamat yang muncul di terminal, biasanya **http://localhost:5173**.
 
-```bash
-npm run build
-npm run lint
-npm run preview
+Tanpa file `.env`, website tetap berjalan penuh dalam mode demo: akun demo dan pendaftaran penjual tersimpan di browser. Hanya fitur kirim email lupa kata sandi yang butuh Firebase.
+
+### Perintah npm
+
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run dev` | Server pengembangan dengan hot reload. |
+| `npm run build` | Cek tipe TypeScript lalu build produksi ke folder `dist/`. |
+| `npm run preview` | Menjalankan hasil build secara lokal untuk dicek sebelum deploy. |
+| `npm run lint` | Memeriksa kode dengan ESLint. |
+
+---
+
+## Konfigurasi Firebase (opsional)
+
+Firebase dipakai untuk login penjual dan email lupa kata sandi. Langkah singkatnya:
+
+1. Buat proyek di [Firebase Console](https://console.firebase.google.com/) dan daftarkan aplikasi **Web**.
+2. Aktifkan **Authentication → Sign-in method → Email/Password**.
+3. Tambahkan `localhost` dan domain deploy di **Authentication → Settings → Authorized domains**.
+4. Isi `.env` dengan konfigurasi web aplikasi tersebut:
+
+   ```env
+   VITE_FIREBASE_API_KEY=...
+   VITE_FIREBASE_AUTH_DOMAIN=nama-proyek.firebaseapp.com
+   VITE_FIREBASE_PROJECT_ID=nama-proyek
+   VITE_FIREBASE_APP_ID=...
+   ```
+
+5. Jalankan ulang `npm run dev`.
+
+File `.env` tidak ikut ke Git. Jangan pernah menaruh *service account* atau kunci privat di frontend. Panduan lengkap: [docs/firebase-auth.md](docs/firebase-auth.md).
+
+---
+
+## Deploy ke Vercel
+
+1. Import repositori ini di [Vercel](https://vercel.com/new). Framework terdeteksi otomatis sebagai **Vite**.
+2. Pastikan pengaturan:
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+   - **Node.js Version:** 24.x (*Project Settings → Build and Deployment*)
+3. Jika memakai Firebase, tambahkan keempat variabel `VITE_FIREBASE_*` di *Project Settings → Environment Variables*, lalu tambahkan domain Vercel ke *Authorized domains* di Firebase.
+4. Deploy. File [vercel.json](vercel.json) sudah mengarahkan semua rute ke `index.html` agar halaman seperti `/kerajinan/:id` bisa dibuka langsung.
+
+---
+
+## Struktur folder
+
+```text
+├── docs/                    # Panduan Firebase dan wawancara pengrajin
+├── public/                  # Favicon dan file statis
+├── src/
+│   ├── assets/              # Logo dan foto produk
+│   ├── components/
+│   │   ├── artisans/        # Toko 3D pengrajin (Three.js)
+│   │   ├── catalog/         # Kartu produk, pencarian, favorit
+│   │   ├── demo/            # Dasbor, wizard pengajuan, kelola toko
+│   │   ├── layout/          # Navbar, footer, intro, smooth scroll
+│   │   ├── mascot/          # Maskot interaktif
+│   │   ├── sections/        # Bagian-bagian beranda
+│   │   └── ui/              # Komponen dasar (Button, Card, Input, ...)
+│   ├── data/
+│   │   ├── products.ts      # Data pengrajin dan produk katalog
+│   │   └── artisanStories.ts# Cerita pengrajin (diisi dari wawancara)
+│   ├── demo/                # State demo, validasi, Firebase, foto
+│   ├── pages/               # Satu file per halaman
+│   ├── App.tsx              # Daftar rute
+│   └── main.tsx             # Titik masuk aplikasi
+├── .env.example             # Contoh variabel Firebase
+└── vercel.json              # Rewrite SPA untuk Vercel
 ```
 
-## Pertanyaan untuk meminta masukan
+---
 
-1. Dalam sekali lihat, apakah konsep dan target pengguna SuroCraft sudah jelas?
-2. Apakah katalog dan halaman pengrajin terasa membantu untuk menemukan serta mengenal karya?
-3. Bagian mana yang terasa membingungkan, terlalu ramai, atau kurang meyakinkan?
-4. Fitur atau informasi apa yang perlu ditambahkan agar pengrajin dan pembeli lebih percaya?
-5. Apakah hubungan proyek ini dengan SDG 8 sudah terasa konkret, atau perlu dijelaskan dengan cara lain?
-6. Untuk bagian cerita pengrajin di beranda, format seperti apa yang paling menarik dan tidak terasa penuh?
+## Mengubah data
+
+- **Produk dan pengrajin:** [src/data/products.ts](src/data/products.ts). Simpan foto di `src/assets/products/`, lalu import di file tersebut.
+- **Cerita pengrajin:** [src/data/artisanStories.ts](src/data/artisanStories.ts). Bagian cerita hanya tampil setelah diisi dengan data asli dan disetujui pengrajin. Ikuti [docs/panduan-cerita-pengrajin.md](docs/panduan-cerita-pengrajin.md).
+- **Akun demo dan pengajuan contoh:** [src/demo/store.ts](src/demo/store.ts).
+
+---
+
+## Batasan prototipe
+
+Supaya tidak disalahartikan sebagai bug:
+
+- **Data demo tersimpan per browser.** Toko, produk, dan pengajuan disimpan di `localStorage` dan foto di IndexedDB. Pengajuan yang dibuat di satu perangkat tidak terlihat oleh admin di perangkat lain. Membersihkan data browser atau menekan **Reset data demo** memulai dari awal.
+- **Firebase hanya untuk autentikasi.** Akun penjual baru dibuat di Firebase bila dikonfigurasi, tetapi data toko belum disinkronkan ke server.
+- **Harga dan angka dampak adalah ilustrasi.** Pembeli diminta mengonfirmasi harga final langsung.
+- **Cerita pengrajin belum diisi.** Bagian ini menunggu wawancara dan persetujuan dari pengrajin.
+
+**Rencana pengembangan:** basis data bersama (misalnya Cloud Firestore) untuk toko dan pengajuan, nomor WhatsApp langsung per pengrajin, notifikasi status pengajuan, dan pengukuran dampak nyata (jumlah kunjungan dan kontak per pengrajin).
+
+---
+
+## Pemecahan masalah
+
+| Masalah | Solusi |
+| --- | --- |
+| `Cannot find module 'firebase/app'` saat build | Dependensi belum terpasang lengkap. Jalankan `npm install`. |
+| Peringatan `EBADENGINE` saat `npm install` | Versi Node terlalu lama. Pasang Node.js 24.12 atau lebih baru. |
+| Halaman 404 saat membuka tautan langsung di hosting | Pastikan `vercel.json` ikut ter-deploy, atau atur rewrite SPA ke `index.html` di hosting lain. |
+| Lupa kata sandi menampilkan error pengaturan | Firebase belum dikonfigurasi. Isi `.env` lalu jalankan ulang server. |
+| Perubahan `.env` tidak terbaca | Hentikan lalu jalankan ulang `npm run dev`. |
+| Data demo kacau atau ingin mulai dari awal | Masuk sebagai admin dan tekan **Reset data demo**. |
+
+---
+
+## Tim
+
+_(isi nama anggota, peran, dan asal institusi)_
+
+| Nama | Peran |
+| --- | --- |
+| ... | ... |
